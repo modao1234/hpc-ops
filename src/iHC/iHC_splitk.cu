@@ -9,7 +9,6 @@
 #include <type_traits>
 
 #include "src/iHC/iHC.h"
-#include "src/utils/utils.cuh"
 
 namespace hpc {
 namespace iHC {
@@ -39,7 +38,7 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
   static_assert(kBlockK % kPerIter == 0, "kBlockK must be a multiple of the per-iteration span");
   static_assert(kHCDim % kBlockK == 0, "kBlockK must divide hc_mult * hidden_dim");
   static_assert(kThreadsPerBlock % kWarpSize == 0, "block must be whole warps");
-  static_assert(kElementsPerThread % 2 == 0, "need pairs for float2 accumulation");
+  static_assert(kElementsPerThread == 8);
 
   if constexpr (kUsePDL) {
     cudaGridDependencySynchronize();
@@ -79,13 +78,8 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
 
 #pragma unroll
     for (int c = 0; c < kProjRows; ++c) {
-      constexpr int kHalf = kElementsPerThread / 2;
       const float* w_row_ptr = w_ptr + c * kHCDim + iflat;
-      vec_t<float, kElementsPerThread> reg_w;
-      *reinterpret_cast<vec_t<float, kHalf>*>(&reg_w[0]) = load<float, kHalf>(w_row_ptr);
-      *reinterpret_cast<vec_t<float, kHalf>*>(&reg_w[kHalf]) =
-          load<float, kHalf>(w_row_ptr + kHalf);
-
+      const auto reg_w = kernels::ihc_load_weight8(w_row_ptr);
       const auto* w2 = reinterpret_cast<const float2*>(&reg_w[0]);
 #pragma unroll
       for (int j = 0; j < kElementsPerThread / 2; ++j) {
@@ -297,13 +291,7 @@ static constexpr int splitk_block_k(int num_batch) {
 static constexpr int head_splitk_block_k(int num_batch, int hidden_dim) {
 #if HPC_TARGET_ARCH == 90
   (void)hidden_dim;
-  if (num_batch < 2) {
-    return 1024;
-  }
-  if (num_batch < 48) {
-    return 2048;
-  }
-  return 4096;
+  return splitk_block_k(num_batch);
 #else
   if (hidden_dim == 6144) {
     if (num_batch < 16) {
@@ -351,19 +339,18 @@ void launch_splitk(__nv_bfloat16* output_y_ptr, float* output_H_post_ptr,
 
     auto stage1 = ihc_pre_stage1_splitk_kernel<kHCMult, kHiddenDim, kElementsPerThread,
                                                kStage1Threads, kBlockK, kUsePDL, kHasPost>;
-    cudaLaunchConfig_t cfg1{};
-    cfg1.gridDim = dim3(num_batch, kNumSplits);
-    cfg1.blockDim = dim3(kStage1Threads);
-    cfg1.stream = stream;
-    cudaLaunchAttribute attr1[1];
-    cfg1.numAttrs = 0;
+    cudaLaunchConfig_t config{};
+    config.gridDim = dim3(num_batch, kNumSplits);
+    config.blockDim = dim3(kStage1Threads);
+    config.stream = stream;
+    cudaLaunchAttribute attr{};
     if constexpr (kUsePDL) {
-      attr1[0].id = cudaLaunchAttributeProgrammaticStreamSerialization;
-      attr1[0].val.programmaticStreamSerializationAllowed = 1;
-      cfg1.attrs = attr1;
-      cfg1.numAttrs = 1;
+      attr.id = cudaLaunchAttributeProgrammaticStreamSerialization;
+      attr.val.programmaticStreamSerializationAllowed = 1;
+      config.attrs = &attr;
+      config.numAttrs = 1;
     }
-    cudaLaunchKernelEx(&cfg1, stage1, scratch_ptr, x_ptr, w_ptr, num_batch);
+    cudaLaunchKernelEx(&config, stage1, scratch_ptr, x_ptr, w_ptr, num_batch);
 
     // RMSNorm uses one CTA per token because the reduction spans the hidden row.
     constexpr int kStage2ThreadsHere = kFuseRmsNorm ? kHiddenDim / kElementsPerThread
@@ -377,21 +364,12 @@ void launch_splitk(__nv_bfloat16* output_y_ptr, float* output_H_post_ptr,
     auto stage2 = ihc_pre_stage2_splitk_kernel<kHCMult, kHiddenDim, kElementsPerThread,
                                                kStage2ThreadsHere, kNumSplits, kUsePDL,
                                                kFuseRmsNorm, kCastBfloatForNorm, kHasPost>;
-    cudaLaunchConfig_t cfg2{};
-    cfg2.gridDim = dim3(num_batch, kHiddenBlocks);
-    cfg2.blockDim = dim3(kStage2ThreadsHere);
-    cfg2.stream = stream;
-    cudaLaunchAttribute attr2[1];
-    cfg2.numAttrs = 0;
-    if constexpr (kUsePDL) {
-      attr2[0].id = cudaLaunchAttributeProgrammaticStreamSerialization;
-      attr2[0].val.programmaticStreamSerializationAllowed = 1;
-      cfg2.attrs = attr2;
-      cfg2.numAttrs = 1;
-    }
-    cudaLaunchKernelEx(&cfg2, stage2, output_y_ptr, output_H_post_ptr, x_ptr,
-                       const_cast<const float*>(scratch_ptr), hc_scale_ptr, hc_base_ptr, num_batch,
-                       norm_eps, hc_eps, magnitude, rms_weight_ptr, rms_eps);
+    config.gridDim = dim3(num_batch, kHiddenBlocks);
+    config.blockDim = dim3(kStage2ThreadsHere);
+    const float* partial_ptr = scratch_ptr;
+    cudaLaunchKernelEx(&config, stage2, output_y_ptr, output_H_post_ptr, x_ptr, partial_ptr,
+                       hc_scale_ptr, hc_base_ptr, num_batch, norm_eps, hc_eps, magnitude,
+                       rms_weight_ptr, rms_eps);
   };
 
   if (use_pdl) {
@@ -428,27 +406,62 @@ void launch_splitk_by_block_k(__nv_bfloat16* output_y_ptr, float* output_H_post_
   }
 }
 
-static bool splitk_shape_supported(int num_batch, int hc_mult, int hidden_dim, bool fuse_rms_norm) {
-  if (num_batch <= 0 || hc_mult != 4) {
-    return false;
+template <bool kHasPost>
+static size_t splitk_scratch_floats(int num_batch, int hc_mult, int hidden_dim, bool fuse_rms_norm,
+                                   DispatchMode mode) {
+  if (mode == DispatchMode::kRow || num_batch <= 0 || hc_mult != 4 ||
+      (hidden_dim != 3072 && hidden_dim != 4096 && hidden_dim != 6144)) {
+    return 0;
   }
-  // The full-row RMSNorm CTA must fit the CUDA thread limit.
-  if (fuse_rms_norm && hidden_dim / kElementsPerThread > 1024) {
-    return false;
+  if (mode == DispatchMode::kAuto) {
+    const int threshold = kHasPost ? splitk_token_threshold(hidden_dim, fuse_rms_norm)
+                                   : head_splitk_token_threshold(hidden_dim, fuse_rms_norm);
+    if (num_batch >= threshold) return 0;
   }
-  return hidden_dim == 3072 || hidden_dim == 4096 || hidden_dim == 6144;
+  const int block_k = kHasPost ? splitk_block_k(num_batch) : head_splitk_block_k(num_batch, hidden_dim);
+  const int num_splits = (hc_mult * hidden_dim) / block_k;
+  return static_cast<size_t>(num_batch) * num_splits * PartialSlot<4, kHasPost>::kStride;
+}
+
+template <bool kHasPost>
+static void launch_splitk_by_hidden(__nv_bfloat16* output_y_ptr, float* output_H_post_ptr,
+                                    const __nv_bfloat16* x_ptr, const float* w_ptr,
+                                    const float* hc_scale_ptr, const float* hc_base_ptr,
+                                    int num_batch, int hidden_dim, float norm_eps, float hc_eps,
+                                    float magnitude, float* scratch_ptr, cudaStream_t stream,
+                                    bool use_pdl, const __nv_bfloat16* rms_weight_ptr, float rms_eps,
+                                    bool cast_bfloat_for_norm) {
+  auto by_hidden = [&](auto hidden_tag) {
+    constexpr int kHidden = decltype(hidden_tag)::value;
+    if (rms_weight_ptr == nullptr) {
+      launch_splitk_by_block_k<kHidden, false, false, kHasPost>(
+          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
+          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
+    } else if (cast_bfloat_for_norm) {
+      launch_splitk_by_block_k<kHidden, true, true, kHasPost>(
+          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
+          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
+    } else {
+      launch_splitk_by_block_k<kHidden, true, false, kHasPost>(
+          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
+          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
+    }
+  };
+
+  if (hidden_dim == 6144) {
+    by_hidden(std::integral_constant<int, 6144>{});
+  } else if (hidden_dim == 4096) {
+    by_hidden(std::integral_constant<int, 4096>{});
+  } else if (hidden_dim == 3072) {
+    by_hidden(std::integral_constant<int, 3072>{});
+  } else {
+    return;
+  }
 }
 
 size_t ihc_pre_splitk_scratch_floats(int num_batch, int hc_mult, int hidden_dim, bool fuse_rms_norm,
                                      DispatchMode mode) {
-  if (mode == DispatchMode::kRow ||
-      !splitk_shape_supported(num_batch, hc_mult, hidden_dim, fuse_rms_norm) ||
-      (mode == DispatchMode::kAuto &&
-       num_batch >= splitk_token_threshold(hidden_dim, fuse_rms_norm))) {
-    return 0;
-  }
-  const int num_splits = (hc_mult * hidden_dim) / splitk_block_k(num_batch);
-  return static_cast<size_t>(num_batch) * num_splits * (1 + 2 * hc_mult);
+  return splitk_scratch_floats<true>(num_batch, hc_mult, hidden_dim, fuse_rms_norm, mode);
 }
 
 void fuse_ihc_pre_splitk_async(__nv_bfloat16* output_y_ptr, float* output_H_post_ptr,
@@ -458,44 +471,16 @@ void fuse_ihc_pre_splitk_async(__nv_bfloat16* output_y_ptr, float* output_H_post
                                float magnitude, float* scratch_ptr, cudaStream_t stream,
                                bool use_pdl, const __nv_bfloat16* rms_weight_ptr, float rms_eps,
                                bool cast_bfloat_for_norm) {
-  auto by_hidden = [&](auto hidden_tag) {
-    constexpr int kHidden = decltype(hidden_tag)::value;
-    if (rms_weight_ptr == nullptr) {
-      launch_splitk_by_block_k<kHidden, false, false>(
-          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
-          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    } else if (cast_bfloat_for_norm) {
-      launch_splitk_by_block_k<kHidden, true, true>(
-          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
-          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    } else {
-      launch_splitk_by_block_k<kHidden, true, false>(
-          output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch,
-          norm_eps, hc_eps, magnitude, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    }
-  };
-
-  if (hidden_dim == 6144) {
-    by_hidden(std::integral_constant<int, 6144>{});
-  } else if (hidden_dim == 4096) {
-    by_hidden(std::integral_constant<int, 4096>{});
-  } else if (hidden_dim == 3072) {
-    by_hidden(std::integral_constant<int, 3072>{});
-  } else {
-    return;
-  }
+  if (num_batch == 0 || hc_mult != 4) return;
+  launch_splitk_by_hidden<true>(output_y_ptr, output_H_post_ptr, x_ptr, w_ptr, hc_scale_ptr,
+                                hc_base_ptr, num_batch, hidden_dim, norm_eps, hc_eps, magnitude,
+                                scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps,
+                                cast_bfloat_for_norm);
 }
 
 size_t ihc_head_splitk_scratch_floats(int num_batch, int hc_mult, int hidden_dim,
                                       bool fuse_rms_norm, DispatchMode mode) {
-  if (mode == DispatchMode::kRow ||
-      !splitk_shape_supported(num_batch, hc_mult, hidden_dim, fuse_rms_norm) ||
-      (mode == DispatchMode::kAuto &&
-       num_batch >= head_splitk_token_threshold(hidden_dim, fuse_rms_norm))) {
-    return 0;
-  }
-  const int num_splits = (hc_mult * hidden_dim) / head_splitk_block_k(num_batch, hidden_dim);
-  return static_cast<size_t>(num_batch) * num_splits * (1 + hc_mult);
+  return splitk_scratch_floats<false>(num_batch, hc_mult, hidden_dim, fuse_rms_norm, mode);
 }
 
 void fuse_ihc_head_splitk_async(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr,
@@ -505,32 +490,10 @@ void fuse_ihc_head_splitk_async(__nv_bfloat16* output_ptr, const __nv_bfloat16* 
                                 cudaStream_t stream, bool use_pdl,
                                 const __nv_bfloat16* rms_weight_ptr, float rms_eps,
                                 bool cast_bfloat_for_norm) {
-  auto by_hidden = [&](auto hidden_tag) {
-    constexpr int kHidden = decltype(hidden_tag)::value;
-    if (rms_weight_ptr == nullptr) {
-      launch_splitk_by_block_k<kHidden, false, false, false>(
-          output_ptr, nullptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch, norm_eps, hc_eps,
-          0.f, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    } else if (cast_bfloat_for_norm) {
-      launch_splitk_by_block_k<kHidden, true, true, false>(
-          output_ptr, nullptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch, norm_eps, hc_eps,
-          0.f, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    } else {
-      launch_splitk_by_block_k<kHidden, true, false, false>(
-          output_ptr, nullptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr, num_batch, norm_eps, hc_eps,
-          0.f, scratch_ptr, stream, use_pdl, rms_weight_ptr, rms_eps);
-    }
-  };
-
-  if (hidden_dim == 6144) {
-    by_hidden(std::integral_constant<int, 6144>{});
-  } else if (hidden_dim == 4096) {
-    by_hidden(std::integral_constant<int, 4096>{});
-  } else if (hidden_dim == 3072) {
-    by_hidden(std::integral_constant<int, 3072>{});
-  } else {
-    return;
-  }
+  if (num_batch == 0 || hc_mult != 4) return;
+  launch_splitk_by_hidden<false>(output_ptr, nullptr, x_ptr, w_ptr, hc_scale_ptr, hc_base_ptr,
+                                 num_batch, hidden_dim, norm_eps, hc_eps, 0.f, scratch_ptr, stream,
+                                 use_pdl, rms_weight_ptr, rms_eps, cast_bfloat_for_norm);
 }
 
 }  // namespace splitk

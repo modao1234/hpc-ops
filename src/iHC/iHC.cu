@@ -3,16 +3,13 @@
 
 #include <cooperative_groups.h>
 #include <cuda.h>
-#include <stdio.h>
 
 #include <algorithm>
-#include <cstdlib>
 #include <type_traits>
 
 #include "cute/arch/simd_sm100.hpp"
 #include "cutlass/fast_math.h"
 #include "src/iHC/iHC.h"
-#include "src/utils/utils.cuh"
 
 #if HPC_TARGET_ARCH != 90
 #include "cute/arch/copy_sm100.hpp"
@@ -35,23 +32,6 @@ __device__ __forceinline__ float2 ihc_mul2(float2 a, float2 b) {
   float2 c;
   cute::mul(c, a, b);
   return c;
-}
-
-template <bool kWeightsAligned32 = false>
-__device__ __forceinline__ vec_t<float, 8> ihc_load_weight8(const float* weight_ptr) {
-  vec_t<float, 8> weights;
-#if defined(CUTE_ARCH_LOAD256_SM100A_ENABLED)
-  if constexpr (kWeightsAligned32) {
-    asm volatile("ld.global.v8.f32 {%0,%1,%2,%3,%4,%5,%6,%7},[%8];"
-                 : "=f"(weights[0]), "=f"(weights[1]), "=f"(weights[2]), "=f"(weights[3]),
-                   "=f"(weights[4]), "=f"(weights[5]), "=f"(weights[6]), "=f"(weights[7])
-                 : "l"(weight_ptr));
-    return weights;
-  }
-#endif
-  *reinterpret_cast<vec_t<float, 4>*>(&weights[0]) = load<float, 4>(weight_ptr);
-  *reinterpret_cast<vec_t<float, 4>*>(&weights[4]) = load<float, 4>(weight_ptr + 4);
-  return weights;
 }
 
 template <int kElementsPerThread>
@@ -219,10 +199,8 @@ __device__ __forceinline__ void ihc_post_pre_cluster_device(
     for (int j = 0; j < kElementsPerThread; ++j) acc_sqsum += v[j] * v[j];
 #pragma unroll
     for (int p = 0; p < 8; ++p) {
-      vec_t<float, kElementsPerThread> weights;
       const float* wp = w_ptr + static_cast<int64_t>(p) * 4 * kHiddenDim + c * kHiddenDim + col;
-      *reinterpret_cast<vec_t<float, 4>*>(&weights[0]) = load<float, 4>(wp);
-      *reinterpret_cast<vec_t<float, 4>*>(&weights[4]) = load<float, 4>(wp + 4);
+      const auto weights = ihc_load_weight8(wp);
 #pragma unroll
       for (int j = 0; j < kElementsPerThread; ++j) acc_dot[p] += v[j] * weights[j];
     }
@@ -313,7 +291,7 @@ __device__ __forceinline__ void ihc_post_pre_cluster_device(
 
 template <int kHiddenDim, int kThreadsPerBlock, bool kFuseRmsNorm, bool kCastBfloatForNorm,
           bool kUsePDL = false, bool kWeightsAligned32 = false, bool kUsePairFma = false,
-          bool kRetainPostOutput = true>
+          bool kRetainPostOutput = true, bool kPrefetchRmsWeight = false>
 __device__ __forceinline__ void ihc_post_pre_single_row_device(
     __nv_bfloat16* y_ptr, __nv_bfloat16* z_ptr, float* H_post_out_ptr, const __nv_bfloat16* xa_ptr,
     const __nv_bfloat16* residual_ptr, const float* H_post_in_ptr, const float* w_ptr,
@@ -325,12 +303,22 @@ __device__ __forceinline__ void ihc_post_pre_single_row_device(
   static_assert(
       kThreadsPerBlock % 32 == 0 && kHiddenDim % (kThreadsPerBlock * kElementsPerThread) == 0,
       "whole warps and complete column tiles");
+  static_assert(!kPrefetchRmsWeight || (kFuseRmsNorm && kCastBfloatForNorm));
+  constexpr bool kAdjacentDot = kPrefetchRmsWeight && kHiddenDim == 3072;
+  using ProjectionSum = std::conditional_t<kAdjacentDot, float2, float>;
+  const auto sum_lanes = [](ProjectionSum sum) {
+    if constexpr (kAdjacentDot) {
+      return sum.x + sum.y;
+    } else {
+      return sum;
+    }
+  };
   const int row = blockIdx.x, tid = threadIdx.x, lane = tid % 32, warp = tid / 32;
   if constexpr (kUsePDL) cudaGridDependencySynchronize();
   __shared__ float smem_partial[9][kWarpsPerBlock];
   __shared__ float smem_pre_gates[4], smem_norm_partial[kWarpsPerBlock], smem_rms_inv;
   vec_t<__nv_bfloat16, kElementsPerThread> post_output_cache[kChunksPerRow][4];
-  float acc_dot[8] = {}, acc_sqsum = 0;
+  ProjectionSum acc_dot[8] = {}, acc_sqsum = {};
   auto h = load<float, 4>(H_post_in_ptr + row * 4);
 #pragma unroll
   for (int ch = 0; ch < kChunksPerRow; ++ch) {
@@ -354,9 +342,16 @@ __device__ __forceinline__ void ihc_post_pre_single_row_device(
       }
       store(y_ptr + static_cast<int64_t>(row) * 4 * kHiddenDim + i * kHiddenDim + col, bf);
       v = to<float>(bf);
+      if constexpr (kAdjacentDot) {
 #pragma unroll
-      for (int j = 0; j < kElementsPerThread; ++j) acc_sqsum += v[j] * v[j];
-      if constexpr (kUsePairFma) {
+        for (int pair = 0; pair < kElementsPerThread / 2; ++pair) {
+          acc_sqsum = ihc_fma2(v2[pair], v2[pair], acc_sqsum);
+        }
+      } else {
+#pragma unroll
+        for (int j = 0; j < kElementsPerThread; ++j) acc_sqsum += v[j] * v[j];
+      }
+      if constexpr (kUsePairFma && !kAdjacentDot) {
 #pragma unroll
         for (int p = 0; p < 8; p += 2) {
           const auto* wp = w_ptr + static_cast<int64_t>(p) * 4 * kHiddenDim + i * kHiddenDim + col;
@@ -372,21 +367,28 @@ __device__ __forceinline__ void ihc_post_pre_single_row_device(
       } else {
 #pragma unroll
         for (int p = 0; p < 8; ++p) {
-          vec_t<float, kElementsPerThread> ww;
-          auto wp = w_ptr + static_cast<int64_t>(p) * 4 * kHiddenDim + i * kHiddenDim + col;
-          ww = ihc_load_weight8<kWeightsAligned32>(wp);
+          const auto* wp = w_ptr + static_cast<int64_t>(p) * 4 * kHiddenDim + i * kHiddenDim + col;
+          const auto weights = ihc_load_weight8<kWeightsAligned32>(wp);
+          if constexpr (kAdjacentDot) {
+            const auto* weights2 = reinterpret_cast<const float2*>(&weights[0]);
 #pragma unroll
-          for (int j = 0; j < kElementsPerThread; ++j) acc_dot[p] += v[j] * ww[j];
+            for (int pair = 0; pair < kElementsPerThread / 2; ++pair) {
+              acc_dot[p] = ihc_fma2(v2[pair], weights2[pair], acc_dot[p]);
+            }
+          } else {
+#pragma unroll
+            for (int j = 0; j < kElementsPerThread; ++j) acc_dot[p] += v[j] * weights[j];
+          }
         }
       }
     }
   }
 #pragma unroll
   for (int p = 0; p < 8; ++p) {
-    float v = warp_reduce_sum_xor(acc_dot[p]);
+    float v = warp_reduce_sum_xor(sum_lanes(acc_dot[p]));
     if (lane == 0) smem_partial[p][warp] = v;
   }
-  float v = warp_reduce_sum_xor(acc_sqsum);
+  float v = warp_reduce_sum_xor(sum_lanes(acc_sqsum));
   if (lane == 0) smem_partial[8][warp] = v;
   __syncthreads();
   if (tid < 4) {
@@ -443,6 +445,14 @@ __device__ __forceinline__ void ihc_post_pre_single_row_device(
     }
   }
   if constexpr (kFuseRmsNorm) {
+    vec_t<__nv_bfloat16, kElementsPerThread> gamma[kChunksPerRow];
+    if constexpr (kPrefetchRmsWeight) {
+#pragma unroll
+      for (int ch = 0; ch < kChunksPerRow; ++ch) {
+        const int col = (ch * kThreadsPerBlock + tid) * kElementsPerThread;
+        gamma[ch] = load<__nv_bfloat16, kElementsPerThread>(rms_weight_ptr + col);
+      }
+    }
     float ss = warp_reduce_sum_xor(output_sqsum);
     if (lane == 0) smem_norm_partial[warp] = ss;
     __syncthreads();
@@ -455,7 +465,10 @@ __device__ __forceinline__ void ihc_post_pre_single_row_device(
 #pragma unroll
     for (int ch = 0; ch < kChunksPerRow; ++ch) {
       int col = (ch * kThreadsPerBlock + tid) * kElementsPerThread;
-      auto g = to<float>(load<__nv_bfloat16, kElementsPerThread>(rms_weight_ptr + col));
+      if constexpr (!kPrefetchRmsWeight) {
+        gamma[ch] = load<__nv_bfloat16, kElementsPerThread>(rms_weight_ptr + col);
+      }
+      auto g = to<float>(gamma[ch]);
       auto out = to<float>(saved[ch]);
       auto* o2 = reinterpret_cast<float2*>(&out[0]);
       auto* g2 = reinterpret_cast<const float2*>(&g[0]);
@@ -547,22 +560,11 @@ __device__ __forceinline__ void ihc_post_pre_rows_device(
       }
 #pragma unroll
       for (int c = 0; c < kProjRows; c += 2) {
-        vec_t<float, kElementsPerThread> w0, w1;
         const float* p0 = w_ptr + static_cast<int64_t>(c) * kHCMult * kHiddenDim + flat;
         const float* p1 = p0 + kHCMult * kHiddenDim;
-        if constexpr (kHiddenDim != 4096) {
-          w0 = ihc_load_weight8<kWeightsAligned32>(p0);
-          w1 = ihc_load_weight8<kWeightsAligned32>(p1);
-        } else {
-          *reinterpret_cast<vec_t<float, kElementsPerThread / 2>*>(&w0[0]) =
-              load<float, kElementsPerThread / 2>(p0);
-          *reinterpret_cast<vec_t<float, kElementsPerThread / 2>*>(&w0[kElementsPerThread / 2]) =
-              load<float, kElementsPerThread / 2>(p0 + kElementsPerThread / 2);
-          *reinterpret_cast<vec_t<float, kElementsPerThread / 2>*>(&w1[0]) =
-              load<float, kElementsPerThread / 2>(p1);
-          *reinterpret_cast<vec_t<float, kElementsPerThread / 2>*>(&w1[kElementsPerThread / 2]) =
-              load<float, kElementsPerThread / 2>(p1 + kElementsPerThread / 2);
-        }
+        constexpr bool kLoad256 = kHiddenDim != 4096 && kWeightsAligned32;
+        const auto w0 = ihc_load_weight8<kLoad256>(p0);
+        const auto w1 = ihc_load_weight8<kLoad256>(p1);
 #pragma unroll
         for (int r = 0; r < kRowsPerBlock; ++r) {
           if (r < valid_rows) {
@@ -642,8 +644,7 @@ __device__ __forceinline__ void ihc_pre_accumulate(const __nv_bfloat16* x_ptr, c
   constexpr int kHCDim = kHCMult * kHiddenDim;
   constexpr int kSpan = kThreadsPerBlock * kElementsPerThread;
   constexpr int kSteps = kHCDim / kSpan;
-  constexpr int kHalf = kElementsPerThread / 2;
-
+  static_assert(kElementsPerThread == 8);
   static_assert(kHCDim % kSpan == 0, "the block's span must divide hc_mult * hidden_dim");
 
   for (int step = 0; step < kSteps; ++step) {
@@ -653,9 +654,7 @@ __device__ __forceinline__ void ihc_pre_accumulate(const __nv_bfloat16* x_ptr, c
 #pragma unroll
     for (int c = 0; c < kProjRows; ++c) {
       const float* w_row_ptr = w_ptr + static_cast<int64_t>(c) * kHCDim + iflat;
-      *reinterpret_cast<vec_t<float, kHalf>*>(&reg_w[c][0]) = load<float, kHalf>(w_row_ptr);
-      *reinterpret_cast<vec_t<float, kHalf>*>(&reg_w[c][kHalf]) =
-          load<float, kHalf>(w_row_ptr + kHalf);
+      reg_w[c] = ihc_load_weight8(w_row_ptr);
     }
 
 #pragma unroll
@@ -1344,7 +1343,6 @@ struct IhcPostPreThreeWarpGroupStorage {
   __align__(16) __nv_bfloat16 post_output[1][4][kHiddenDim];
   float partial[1][9][4];
   float pre_gates[1][4];
-  float norm_partial[1][4];
 };
 
 template <int kHCMult, int kHiddenDim, int kElementsPerThread, int kThreadsPerBlock, bool kUsePDL,
@@ -1363,11 +1361,11 @@ __global__ void __launch_bounds__(kThreadsPerBlock, kHiddenDim == 6144 ? 1 : 2)
   static_assert(!kFuseRmsNorm || kCastBfloatForNorm, "RMSNorm requires BF16 intermediate");
   if constexpr (kHiddenDim == 6144 || kHiddenDim == 3072) {
     ihc_post_pre_single_row_device<kHiddenDim, kThreadsPerBlock, kFuseRmsNorm, kCastBfloatForNorm,
-                                   kUsePDL, kWeightsAligned32, true>(
+                                   kUsePDL, kWeightsAligned32, true, true, kFuseRmsNorm>(
         y_ptr, z_ptr, H_post_out_ptr, xa_ptr, residual_ptr, H_post_in_ptr, w_ptr, hc_scale_ptr,
         hc_base_ptr, num_batch, norm_eps, hc_eps, magnitude, rms_weight_ptr, rms_eps);
   } else {
-    static_assert(kHiddenDim == 4096, "supported hidden dimension");
+    static_assert(kHiddenDim == 4096 && !kFuseRmsNorm, "4096 uses the unfused WG path");
     constexpr int kRowsPerBlock = 1;
     constexpr int kThreadsPerWarpGroup = 128,
                   kChunksPerRow = kHiddenDim / (kThreadsPerWarpGroup * kElementsPerThread);
@@ -1479,60 +1477,25 @@ __global__ void __launch_bounds__(kThreadsPerBlock, kHiddenDim == 6144 ? 1 : 2)
       }
     }
     __syncthreads();
-#pragma unroll 1
-    for (int wave = 0; wave < (kRowsPerBlock + 2) / 3; ++wave) {
-      const int r = wave * 3 + wg;
-      const bool active = r < valid;
-      vec_t<__nv_bfloat16, kElementsPerThread> saved[kChunksPerRow];
-      float sq = 0;
-      if (active) {
+    if (wg < valid) {
+      const int row = wg;
 #pragma unroll
-        for (int ch = 0; ch < kChunksPerRow; ++ch) {
-          const int col = (ch * kThreadsPerWarpGroup + tid) * kElementsPerThread;
-          vec_t<float, kElementsPerThread> out = {};
+      for (int ch = 0; ch < kChunksPerRow; ++ch) {
+        const int col = (ch * kThreadsPerWarpGroup + tid) * kElementsPerThread;
+        vec_t<float, kElementsPerThread> out = {};
+        auto* out2 = reinterpret_cast<float2*>(&out[0]);
 #pragma unroll
-          for (int c = 0; c < 4; ++c) {
-            const auto v =
-                to<float>(load<__nv_bfloat16, kElementsPerThread>(&smem.post_output[r][c][col]));
-            auto* o2 = reinterpret_cast<float2*>(&out[0]);
-            const auto* v2 = reinterpret_cast<const float2*>(&v[0]);
+        for (int channel = 0; channel < 4; ++channel) {
+          const auto values = to<float>(
+              load<__nv_bfloat16, kElementsPerThread>(&smem.post_output[row][channel][col]));
+          const auto* values2 = reinterpret_cast<const float2*>(&values[0]);
+          const float gate = smem.pre_gates[row][channel];
 #pragma unroll
-            for (int j = 0; j < kElementsPerThread / 2; ++j)
-              o2[j] =
-                  ihc_fma2(make_float2(smem.pre_gates[r][c], smem.pre_gates[r][c]), v2[j], o2[j]);
-          }
-          saved[ch] = to<__nv_bfloat16>(out);
-          if constexpr (kFuseRmsNorm) {
-            out = to<float>(saved[ch]);
-#pragma unroll
-            for (int j = 0; j < kElementsPerThread; ++j) sq += out[j] * out[j];
-          } else {
-            store(z_ptr + int64_t(base + r) * kHiddenDim + col, saved[ch]);
+          for (int pair = 0; pair < kElementsPerThread / 2; ++pair) {
+            out2[pair] = ihc_fma2(make_float2(gate, gate), values2[pair], out2[pair]);
           }
         }
-      }
-      if constexpr (kFuseRmsNorm) {
-        const float sum = warp_reduce_sum_xor(sq);
-        if (lane == 0 && r < kRowsPerBlock) smem.norm_partial[r][warp] = sum;
-        __syncthreads();
-        if (active) {
-          float total = 0;
-#pragma unroll
-          for (int k = 0; k < 4; ++k) total += smem.norm_partial[r][k];
-          const float inv = rsqrtf_ftz(total * (1.f / kHiddenDim) + rms_eps);
-#pragma unroll
-          for (int ch = 0; ch < kChunksPerRow; ++ch) {
-            const int col = (ch * kThreadsPerWarpGroup + tid) * kElementsPerThread;
-            const auto g = to<float>(load<__nv_bfloat16, kElementsPerThread>(rms_weight_ptr + col));
-            auto out = to<float>(saved[ch]);
-            auto* o2 = reinterpret_cast<float2*>(&out[0]);
-            const auto* g2 = reinterpret_cast<const float2*>(&g[0]);
-#pragma unroll
-            for (int j = 0; j < kElementsPerThread / 2; ++j)
-              o2[j] = ihc_mul2(ihc_mul2(o2[j], make_float2(inv, inv)), g2[j]);
-            store(z_ptr + int64_t(base + r) * kHiddenDim + col, to<__nv_bfloat16>(out));
-          }
-        }
+        store(z_ptr + int64_t(base + row) * kHiddenDim + col, to<__nv_bfloat16>(out));
       }
     }
     if constexpr (kUsePDL) cudaTriggerProgrammaticLaunchCompletion();
@@ -1902,6 +1865,7 @@ cudaError_t launch_fuse_ihc_post_pre(int num_batch, cudaStream_t stream, __nv_bf
                                      const float* hc_scale_ptr, const float* hc_base_ptr,
                                      float norm_eps, float hc_eps, float magnitude,
                                      const __nv_bfloat16* rms_weight_ptr, float rms_eps) {
+  if (num_batch == 0) return cudaSuccess;
   constexpr int kThreads = kHiddenDim == 3072 ? 192 : 256;
 #if HPC_TARGET_ARCH != 90
   constexpr int k6144NonClusterBatchMin = 80;
@@ -1983,9 +1947,6 @@ cudaError_t launch_fuse_ihc_post_pre(int num_batch, cudaStream_t stream, __nv_bf
     attrs[config.numAttrs++].val.programmaticStreamSerializationAllowed = 1;
   }
 #if HPC_TARGET_ARCH == 90
-  if (num_batch == 0) {
-    return cudaSuccess;
-  }
   using kernels::PostPrePath;
   // Zero leaves the minimum blocks per SM unspecified for ptxas.
   auto launch = [&]<int kBlockThreads, PostPrePath kPath = PostPrePath::Rows, int kRowsPerBlock = 1,
@@ -2272,7 +2233,7 @@ void fuse_ihc_pre_async(__nv_bfloat16* output_y_ptr, float* output_H_post_ptr,
                         float norm_eps, float hc_eps, float magnitude, cudaStream_t stream,
                         const __nv_bfloat16* rms_weight_ptr, float rms_eps,
                         bool cast_bfloat_for_norm, bool use_pdl) {
-  if (hc_mult != 4) {
+  if (num_batch == 0 || hc_mult != 4) {
     return;
   }
   auto by_hidden = [&](auto hidden_tag) {
@@ -2347,7 +2308,7 @@ void fuse_ihc_post_pre_async(__nv_bfloat16* y_ptr, __nv_bfloat16* z_ptr, float* 
 void fuse_ihc_post_async(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr,
                          const __nv_bfloat16* residual_ptr, const float* H_post_ptr, int num_batch,
                          int hc_mult, int hidden_dim, cudaStream_t stream, bool use_pdl) {
-  if (hc_mult != 4) {
+  if (num_batch == 0 || hc_mult != 4) {
     return;
   }
   if (hidden_dim == 6144) {
@@ -2366,7 +2327,7 @@ void fuse_ihc_head_async(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr, 
                          int hc_mult, int hidden_dim, float norm_eps, float hc_eps,
                          cudaStream_t stream, const __nv_bfloat16* rms_weight_ptr, float rms_eps,
                          bool cast_bfloat_for_norm, bool use_pdl) {
-  if (hc_mult != 4) {
+  if (num_batch == 0 || hc_mult != 4) {
     return;
   }
   auto by_hidden = [&](auto hidden_tag) {

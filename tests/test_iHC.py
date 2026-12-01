@@ -27,7 +27,7 @@ def naive_fuse_ihc_pre(x, w, hc_scale, hc_base, hc_mult, norm_eps, hc_eps, magni
     return y, H_post
 
 
-@pytest.mark.parametrize("num_batch", [1, 7, 128, 16384])
+@pytest.mark.parametrize("num_batch", [0, 1, 7, 128, 16384])
 @pytest.mark.parametrize("hc_mult", [4])
 @pytest.mark.parametrize("hidden_dim", [6144, 4096, 3072])
 @pytest.mark.parametrize("norm_eps", [1e-5])
@@ -57,7 +57,7 @@ def naive_fuse_ihc_post(x, residual, H_post):
     return y.to(dtype=torch.bfloat16)
 
 
-@pytest.mark.parametrize("num_batch", [1, 7, 128, 16384])
+@pytest.mark.parametrize("num_batch", [0, 1, 7, 128, 16384])
 @pytest.mark.parametrize("hc_mult", [4])
 @pytest.mark.parametrize("hidden_dim", [6144, 4096, 3072])
 def test_fuse_ihc_post(num_batch, hc_mult, hidden_dim):
@@ -88,7 +88,7 @@ def naive_fuse_ihc_head(x, w, hc_scale, hc_base, norm_eps, hc_eps, rms_weight=No
     return y.to(dtype=torch.bfloat16)
 
 
-@pytest.mark.parametrize("num_batch", [1, 7, 128, 16384])
+@pytest.mark.parametrize("num_batch", [0, 1, 7, 128, 16384])
 @pytest.mark.parametrize("hc_mult", [4])
 @pytest.mark.parametrize("hidden_dim", [6144, 4096, 3072])
 @pytest.mark.parametrize("norm_eps", [1e-5])
@@ -140,9 +140,13 @@ def naive_fuse_ihc_post_pre(
     [
         (num_batch, hidden_dim, 0)
         for hidden_dim in (6144, 4096, 3072)
-        for num_batch in (1, 7, 128, 512, 513, 545, 16384)
+        for num_batch in (0, 1, 7, 128, 512, 513, 545, 16384)
     ]
     + [
+        (47, 3072, 0),
+        (48, 3072, 0),
+        (592, 3072, 0),
+        (593, 3072, 0),
         (148, 4096, 0),
         (149, 4096, 0),
         (296, 4096, 0),
@@ -154,6 +158,7 @@ def naive_fuse_ihc_post_pre(
         (80, 6144, 4),
         (296, 6144, 4),
         (297, 6144, 4),
+        (80, 6144, 1),
     ],
 )
 @pytest.mark.parametrize("hc_mult", [4])
@@ -469,11 +474,12 @@ def test_fuse_ihc_head_with_rms_weight(num_batch, hidden_dim, norm_eps, hc_eps):
 
 
 @pytest.mark.parametrize("op", ["pre", "post_pre", "head"])
+@pytest.mark.parametrize("rms_weight_offset", [0, 1])
 @pytest.mark.parametrize(
     ("num_batch", "hidden_dim"),
     [(1, 6144), (80, 6144), (297, 6144), (7, 4096), (512, 4096), (1, 3072), (128, 3072)],
 )
-def test_fuse_ihc_cast_bfloat_for_norm(op, num_batch, hidden_dim):
+def test_fuse_ihc_cast_bfloat_for_norm(op, num_batch, hidden_dim, rms_weight_offset):
     """Use exact half gates and BF16 midpoints to distinguish the two RMSNorm modes."""
     channels = torch.zeros((num_batch, HC_MULT, hidden_dim), device="cuda", dtype=torch.bfloat16)
     channels[:, 0, :] = 1.0
@@ -485,7 +491,10 @@ def test_fuse_ihc_cast_bfloat_for_norm(op, num_batch, hidden_dim):
     weight = torch.zeros((num_gates, HC_MULT * hidden_dim), device="cuda", dtype=torch.float32)
     hc_scale = torch.ones(num_scales, device="cuda", dtype=torch.float32)
     hc_base = torch.zeros(num_gates, device="cuda", dtype=torch.float32)
-    rms_weight = torch.ones(hidden_dim, device="cuda", dtype=torch.bfloat16)
+    rms_weight = torch.ones(hidden_dim + rms_weight_offset, device="cuda", dtype=torch.bfloat16)[
+        rms_weight_offset:
+    ]
+    assert rms_weight.data_ptr() % 16 == rms_weight_offset * rms_weight.element_size()
     hc_args = (weight, hc_scale, hc_base, RMS_EPS, 0.0)
 
     mixed = channels.float().sum(dim=1) * 0.5
@@ -511,6 +520,28 @@ def test_fuse_ihc_cast_bfloat_for_norm(op, num_batch, hidden_dim):
             output = torch.ops.hpc.fuse_ihc_head(channels, *hc_args, **norm_kwargs)
 
         torch.testing.assert_close(output, ref_y, atol=0, rtol=0)
+
+
+def test_fuse_ihc_unaligned_inputs():
+    x, w, hc_scale, hc_base = make_pre_inputs(128, 3072)
+    xa = x[:, 0].contiguous()
+    H_post = torch.ones((x.size(0), HC_MULT), device=x.device)
+
+    def shifted(tensor):
+        view = tensor.new_empty(tensor.numel() + 1)[1:].view_as(tensor)
+        assert view.is_contiguous() and view.data_ptr() % 16 != 0
+        return view.copy_(tensor)
+
+    inputs = (
+        (hpc.fuse_ihc_pre, (x, w), (hc_scale, hc_base)),
+        (hpc.fuse_ihc_head, (x, w[:HC_MULT]), (hc_scale[:1], hc_base[:HC_MULT])),
+        (hpc.fuse_ihc_post_pre, (xa, x, H_post, w), (hc_scale, hc_base)),
+        (hpc.fuse_ihc_post, (xa, x, H_post), ()),
+    )
+    for op, vector_args, scalar_args in inputs:
+        aligned = op(*vector_args, *scalar_args)
+        unaligned = op(*(shifted(tensor) for tensor in vector_args), *scalar_args)
+        torch.testing.assert_close(unaligned, aligned, atol=0, rtol=0)
 
 
 @pytest.mark.parametrize("num_batch", [1, 7, 64, 512])

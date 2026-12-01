@@ -1,0 +1,357 @@
+{"key": "pre/h3072/n1", "op": "pre", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 8.688000030815601, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n1_norm", "op": "pre", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 8.816000074148178, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n4", "op": "pre", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n4_norm", "op": "pre", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n8", "op": "pre", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.247999638319016, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n8_norm", "op": "pre", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 9.216000325977802, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n16", "op": "pre", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.216000325977802, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n16_norm", "op": "pre", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n32", "op": "pre", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.312000125646591, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n32_norm", "op": "pre", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 11.168000288307667, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n64", "op": "pre", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 11.296000331640244, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n64_norm", "op": "pre", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 11.34399976581335, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n80", "op": "pre", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 11.34399976581335, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n80_norm", "op": "pre", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 13.183999806642532, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n128", "op": "pre", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 13.088000006973743, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n128_norm", "op": "pre", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 13.376000337302685, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n256", "op": "pre", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 13.327999971807003, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n256_norm", "op": "pre", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 13.327999971807003, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n297", "op": "pre", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 15.39199985563755, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n297_norm", "op": "pre", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 15.440000221133232, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n320", "op": "pre", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 15.48799965530634, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n320_norm", "op": "pre", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 17.44000054895878, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n512", "op": "pre", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 17.248000018298626, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n512_norm", "op": "pre", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 17.376000061631203, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n1024", "op": "pre", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 19.45599913597107, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n1024_norm", "op": "pre", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 19.45599913597107, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n2048", "op": "pre", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 29.69600073993206, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n2048_norm", "op": "pre", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 29.888000339269638, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n4096", "op": "pre", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 52.25599929690361, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n4096_norm", "op": "pre", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 54.30399999022484, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n8192", "op": "pre", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 93.31200271844864, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n8192_norm", "op": "pre", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 97.45599702000618, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n16384", "op": "pre", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 177.279993891716, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h3072/n16384_norm", "op": "pre", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 189.53600525856018, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n1", "op": "pre", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n1_norm", "op": "pre", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n4", "op": "pre", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 9.312000125646591, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n4_norm", "op": "pre", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 9.312000125646591, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n8", "op": "pre", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 9.296000003814697, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n8_norm", "op": "pre", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n16", "op": "pre", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n16_norm", "op": "pre", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n32", "op": "pre", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 11.136000044643879, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n32_norm", "op": "pre", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 11.327999643981457, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n64", "op": "pre", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 11.359999887645245, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n64_norm", "op": "pre", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 13.376000337302685, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n80", "op": "pre", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 13.407999649643898, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n80_norm", "op": "pre", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 13.376000337302685, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n128", "op": "pre", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 13.535999692976475, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n128_norm", "op": "pre", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 13.551999814808369, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n256", "op": "pre", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 13.344000093638897, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n256_norm", "op": "pre", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 15.424000099301338, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n297", "op": "pre", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 19.519999623298645, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n297_norm", "op": "pre", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 21.568000316619873, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n320", "op": "pre", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 17.503999173641205, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n320_norm", "op": "pre", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 17.59999990463257, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n512", "op": "pre", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 17.503999173641205, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n512_norm", "op": "pre", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 17.664000391960144, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n1024", "op": "pre", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 21.727999672293663, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n1024_norm", "op": "pre", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 23.711999878287315, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n2048", "op": "pre", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 38.11199963092804, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n2048_norm", "op": "pre", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 37.9519984126091, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n4096", "op": "pre", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 68.76800209283829, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n4096_norm", "op": "pre", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 70.72000205516815, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n8192", "op": "pre", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 128.04800271987915, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n8192_norm", "op": "pre", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 130.14400005340576, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n16384", "op": "pre", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 246.88000231981277, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h4096/n16384_norm", "op": "pre", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 252.8800070285797, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n1", "op": "pre", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n1_norm", "op": "pre", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 9.279999881982803, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n4", "op": "pre", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.247999638319016, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n4_norm", "op": "pre", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 10.751999914646149, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n8", "op": "pre", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.02399979531765, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n8_norm", "op": "pre", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 10.944000445306301, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n16", "op": "pre", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 10.975999757647514, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n16_norm", "op": "pre", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 10.960000101476908, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n32", "op": "pre", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 11.008000001311302, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n32_norm", "op": "pre", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 12.83199992030859, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n64", "op": "pre", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 12.97600008547306, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n64_norm", "op": "pre", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 12.943999841809273, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n80", "op": "pre", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 14.800000004470348, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n80_norm", "op": "pre", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 14.944000169634819, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n128", "op": "pre", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 17.023999243974686, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n128_norm", "op": "pre", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 17.03999936580658, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n256", "op": "pre", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 18.52799952030182, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n256_norm", "op": "pre", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 19.088000059127808, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n297", "op": "pre", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 23.183999583125114, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n297_norm", "op": "pre", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 23.360000923275948, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n320", "op": "pre", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 19.152000546455383, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n320_norm", "op": "pre", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 21.088000386953354, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n512", "op": "pre", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 19.13600042462349, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n512_norm", "op": "pre", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 21.16800006479025, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n1024", "op": "pre", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 29.343999922275543, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n1024_norm", "op": "pre", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 31.360000371932983, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n2048", "op": "pre", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 55.536000058054924, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n2048_norm", "op": "pre", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 55.776000022888184, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n4096", "op": "pre", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 103.02400216460228, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n4096_norm", "op": "pre", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 105.20000010728836, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n8192", "op": "pre", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 187.1199980378151, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n8192_norm", "op": "pre", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 193.26400011777878, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n16384", "op": "pre", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 371.40800058841705, "arch": 100, "device": "NVIDIA B200"}
+{"key": "pre/h6144/n16384_norm", "op": "pre", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 369.3920075893402, "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n1", "op": "head", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n1_norm", "op": "head", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n4", "op": "head", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n4_norm", "op": "head", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n8", "op": "head", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n8_norm", "op": "head", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n16", "op": "head", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n16_norm", "op": "head", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n32", "op": "head", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n32_norm", "op": "head", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n64", "op": "head", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n64_norm", "op": "head", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n80", "op": "head", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n80_norm", "op": "head", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n128", "op": "head", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n128_norm", "op": "head", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n256", "op": "head", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n256_norm", "op": "head", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n297", "op": "head", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n297_norm", "op": "head", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n320", "op": "head", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n320_norm", "op": "head", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n512", "op": "head", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n512_norm", "op": "head", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n1024", "op": "head", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n1024_norm", "op": "head", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n2048", "op": "head", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n2048_norm", "op": "head", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n4096", "op": "head", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n4096_norm", "op": "head", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n8192", "op": "head", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n8192_norm", "op": "head", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n16384", "op": "head", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h3072/n16384_norm", "op": "head", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n1", "op": "head", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n1_norm", "op": "head", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n4", "op": "head", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n4_norm", "op": "head", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n8", "op": "head", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n8_norm", "op": "head", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n16", "op": "head", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n16_norm", "op": "head", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n32", "op": "head", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n32_norm", "op": "head", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n64", "op": "head", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n64_norm", "op": "head", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n80", "op": "head", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n80_norm", "op": "head", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n128", "op": "head", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n128_norm", "op": "head", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n256", "op": "head", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n256_norm", "op": "head", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n297", "op": "head", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n297_norm", "op": "head", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n320", "op": "head", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n320_norm", "op": "head", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n512", "op": "head", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n512_norm", "op": "head", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n1024", "op": "head", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n1024_norm", "op": "head", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n2048", "op": "head", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n2048_norm", "op": "head", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n4096", "op": "head", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n4096_norm", "op": "head", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n8192", "op": "head", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n8192_norm", "op": "head", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n16384", "op": "head", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h4096/n16384_norm", "op": "head", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n1", "op": "head", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n1_norm", "op": "head", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n4", "op": "head", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n4_norm", "op": "head", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n8", "op": "head", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n8_norm", "op": "head", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n16", "op": "head", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n16_norm", "op": "head", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n32", "op": "head", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n32_norm", "op": "head", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n64", "op": "head", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n64_norm", "op": "head", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n80", "op": "head", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n80_norm", "op": "head", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n128", "op": "head", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n128_norm", "op": "head", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n256", "op": "head", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n256_norm", "op": "head", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n297", "op": "head", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n297_norm", "op": "head", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n320", "op": "head", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n320_norm", "op": "head", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n512", "op": "head", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n512_norm", "op": "head", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n1024", "op": "head", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n1024_norm", "op": "head", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n2048", "op": "head", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n2048_norm", "op": "head", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n4096", "op": "head", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n4096_norm", "op": "head", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n8192", "op": "head", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n8192_norm", "op": "head", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n16384", "op": "head", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": null, "error": "hc_scale tensor's last dim must be 1", "arch": 100, "device": "NVIDIA B200"}
+{"key": "head/h6144/n16384_norm", "op": "head", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": null, "error": "fuse_ihc_head() takes from 4 to 6 positional arguments but 8 were given", "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n1", "op": "post", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 12.256000190973282, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n4", "op": "post", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 11.96799986064434, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n8", "op": "post", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.135999854654074, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n16", "op": "post", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 6.943999789655209, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n32", "op": "post", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.168000098317862, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n64", "op": "post", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.071999832987785, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n80", "op": "post", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.040000054985285, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n128", "op": "post", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 6.912000011652708, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n256", "op": "post", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.183999987319112, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n297", "op": "post", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 12.144000269472599, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n320", "op": "post", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 7.183999987319112, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n512", "op": "post", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.007999673485756, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n1024", "op": "post", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.960000101476908, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n2048", "op": "post", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 23.423999547958374, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n4096", "op": "post", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 43.39199885725975, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n8192", "op": "post", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 77.96799764037132, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h3072/n16384", "op": "post", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 146.40000462532043, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n1", "op": "post", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.943999789655209, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n4", "op": "post", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.86399987898767, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n8", "op": "post", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.832000100985169, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n16", "op": "post", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.816000211983919, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n32", "op": "post", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.832000100985169, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n64", "op": "post", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.832000100985169, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n80", "op": "post", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.800000090152025, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n128", "op": "post", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 6.991999922320247, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n256", "op": "post", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 8.848000317811966, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n297", "op": "post", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 8.86400043964386, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n320", "op": "post", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 8.799999952316284, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n512", "op": "post", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 10.751999914646149, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n1024", "op": "post", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.927999719977379, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n2048", "op": "post", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 31.360000371932983, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n4096", "op": "post", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 54.048001766204834, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n8192", "op": "post", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 101.15200281143188, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h4096/n16384", "op": "post", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 193.24800372123718, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n1", "op": "post", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 6.84799998998642, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n4", "op": "post", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 6.816000211983919, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n8", "op": "post", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 13.055999763309956, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n16", "op": "post", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 12.97600008547306, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n32", "op": "post", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 13.21600005030632, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n64", "op": "post", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 6.912000011652708, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n80", "op": "post", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 7.040000054985285, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n128", "op": "post", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 7.327999919652939, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n256", "op": "post", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.26399976015091, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n297", "op": "post", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.16799996048212, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n320", "op": "post", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 9.184000082314014, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n512", "op": "post", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 10.944000445306301, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n1024", "op": "post", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 24.927999824285507, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n2048", "op": "post", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 43.10400038957596, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n4096", "op": "post", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 76.51200145483017, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n8192", "op": "post", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 146.14400267601013, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post/h6144/n16384", "op": "post", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 285.40799021720886, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n1", "op": "post_pre", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.464000049978495, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n1_norm", "op": "post_pre", "num_batch": 1, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.975999757647514, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n4", "op": "post_pre", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.367999784648418, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n4_norm", "op": "post_pre", "num_batch": 4, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.912000201642513, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n8", "op": "post_pre", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.544000193476677, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n8_norm", "op": "post_pre", "num_batch": 8, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.975999757647514, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n16", "op": "post_pre", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.89600007981062, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n16_norm", "op": "post_pre", "num_batch": 16, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.975999757647514, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n32", "op": "post_pre", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 9.503999724984169, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n32_norm", "op": "post_pre", "num_batch": 32, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 11.296000331640244, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n64", "op": "post_pre", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 11.231999844312668, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n64_norm", "op": "post_pre", "num_batch": 64, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.975999757647514, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n80", "op": "post_pre", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.928000323474407, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n80_norm", "op": "post_pre", "num_batch": 80, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 10.912000201642513, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n128", "op": "post_pre", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 10.928000323474407, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n128_norm", "op": "post_pre", "num_batch": 128, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 11.008000001311302, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n256", "op": "post_pre", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 12.992000207304955, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n256_norm", "op": "post_pre", "num_batch": 256, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 14.288000296801329, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n297", "op": "post_pre", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 16.46399963647127, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n297_norm", "op": "post_pre", "num_batch": 297, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 17.103999853134155, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n320", "op": "post_pre", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 17.311999574303627, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n320_norm", "op": "post_pre", "num_batch": 320, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 17.535999417304993, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n512", "op": "post_pre", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 17.535999417304993, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n512_norm", "op": "post_pre", "num_batch": 512, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 19.487999379634857, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n1024", "op": "post_pre", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 23.599999956786633, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n1024_norm", "op": "post_pre", "num_batch": 1024, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 25.631999596953392, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n2048", "op": "post_pre", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 54.207999259233475, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n2048_norm", "op": "post_pre", "num_batch": 2048, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 55.87200075387955, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n4096", "op": "post_pre", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 111.39199882745743, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n4096_norm", "op": "post_pre", "num_batch": 4096, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 115.6960017979145, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n8192", "op": "post_pre", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 207.88799971342087, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n8192_norm", "op": "post_pre", "num_batch": 8192, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 211.71200275421143, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n16384", "op": "post_pre", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": false, "median_us": 340.7360017299652, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h3072/n16384_norm", "op": "post_pre", "num_batch": 16384, "hidden_dim": 3072, "fuse_rms_norm": true, "median_us": 375.69598853588104, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n1", "op": "post_pre", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.864000163972378, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n1_norm", "op": "post_pre", "num_batch": 1, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 12.864000163972378, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n4", "op": "post_pre", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.848000042140484, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n4_norm", "op": "post_pre", "num_batch": 4, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 13.055999763309956, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n8", "op": "post_pre", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.896000407636166, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n8_norm", "op": "post_pre", "num_batch": 8, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 14.944000169634819, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n16", "op": "post_pre", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.799999676644802, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n16_norm", "op": "post_pre", "num_batch": 16, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 14.431999996304512, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n32", "op": "post_pre", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.815999798476696, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n32_norm", "op": "post_pre", "num_batch": 32, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 14.879999682307243, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n64", "op": "post_pre", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 12.912000063806772, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n64_norm", "op": "post_pre", "num_batch": 64, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 14.84800036996603, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n80", "op": "post_pre", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 14.879999682307243, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n80_norm", "op": "post_pre", "num_batch": 80, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 16.976000741124153, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n128", "op": "post_pre", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 14.783999882638454, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n128_norm", "op": "post_pre", "num_batch": 128, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 16.88000001013279, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n256", "op": "post_pre", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 20.75199969112873, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n256_norm", "op": "post_pre", "num_batch": 256, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 20.959999412298203, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n297", "op": "post_pre", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 21.088000386953354, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n297_norm", "op": "post_pre", "num_batch": 297, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 22.784000262618065, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n320", "op": "post_pre", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 23.391999304294586, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n320_norm", "op": "post_pre", "num_batch": 320, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 23.40799942612648, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n512", "op": "post_pre", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 23.136000148952007, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n512_norm", "op": "post_pre", "num_batch": 512, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 25.088000111281872, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n1024", "op": "post_pre", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 45.72799988090992, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n1024_norm", "op": "post_pre", "num_batch": 1024, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 49.375999718904495, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n2048", "op": "post_pre", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 84.28800106048584, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n2048_norm", "op": "post_pre", "num_batch": 2048, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 86.73599734902382, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n4096", "op": "post_pre", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 150.1919999718666, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n4096_norm", "op": "post_pre", "num_batch": 4096, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 154.27199751138687, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n8192", "op": "post_pre", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 234.01600122451782, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n8192_norm", "op": "post_pre", "num_batch": 8192, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 256.78399205207825, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n16384", "op": "post_pre", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": false, "median_us": 455.1680088043213, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h4096/n16384_norm", "op": "post_pre", "num_batch": 16384, "hidden_dim": 4096, "fuse_rms_norm": true, "median_us": 502.560019493103, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n1", "op": "post_pre", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 11.359999887645245, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n1_norm", "op": "post_pre", "num_batch": 1, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 12.943999841809273, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n4", "op": "post_pre", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 12.959999963641167, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n4_norm", "op": "post_pre", "num_batch": 4, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 14.336000196635723, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n8", "op": "post_pre", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 12.992000207304955, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n8_norm", "op": "post_pre", "num_batch": 8, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 14.272000174969435, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n16", "op": "post_pre", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 13.008000329136848, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n16_norm", "op": "post_pre", "num_batch": 16, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 14.208000153303146, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n32", "op": "post_pre", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 12.992000207304955, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n32_norm", "op": "post_pre", "num_batch": 32, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 14.62399959564209, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n64", "op": "post_pre", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 15.072000212967396, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n64_norm", "op": "post_pre", "num_batch": 64, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 17.08799973130226, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n80", "op": "post_pre", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 16.607999801635742, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n80_norm", "op": "post_pre", "num_batch": 80, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 17.055999487638474, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n128", "op": "post_pre", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 19.13600042462349, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n128_norm", "op": "post_pre", "num_batch": 128, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 18.912000581622124, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n256", "op": "post_pre", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 27.103999629616737, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n256_norm", "op": "post_pre", "num_batch": 256, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 28.64000014960766, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n297", "op": "post_pre", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 23.00800010561943, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n297_norm", "op": "post_pre", "num_batch": 297, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 22.95999974012375, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n320", "op": "post_pre", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 25.008000433444977, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n320_norm", "op": "post_pre", "num_batch": 320, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 25.248000398278236, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n512", "op": "post_pre", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 25.05600079894066, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n512_norm", "op": "post_pre", "num_batch": 512, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 26.944000273942947, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n1024", "op": "post_pre", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 56.09599873423576, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n1024_norm", "op": "post_pre", "num_batch": 1024, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 58.04799869656563, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n2048", "op": "post_pre", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 113.11999708414078, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n2048_norm", "op": "post_pre", "num_batch": 2048, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 117.32799932360649, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n4096", "op": "post_pre", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 209.28000658750534, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n4096_norm", "op": "post_pre", "num_batch": 4096, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 213.79199624061584, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n8192", "op": "post_pre", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 327.88799703121185, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n8192_norm", "op": "post_pre", "num_batch": 8192, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 363.24799060821533, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n16384", "op": "post_pre", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": false, "median_us": 641.5199935436249, "arch": 100, "device": "NVIDIA B200"}
+{"key": "post_pre/h6144/n16384_norm", "op": "post_pre", "num_batch": 16384, "hidden_dim": 6144, "fuse_rms_norm": true, "median_us": 713.5199904441833, "arch": 100, "device": "NVIDIA B200"}

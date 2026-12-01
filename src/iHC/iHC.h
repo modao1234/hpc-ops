@@ -7,6 +7,31 @@
 #include <cuda_bf16.h>
 #include <cuda_runtime_api.h>
 
+#if defined(__CUDACC__)
+#include "src/utils/utils.cuh"
+
+namespace hpc::iHC::kernels {
+
+template <bool kWeightsAligned32 = false>
+__device__ __forceinline__ vec_t<float, 8> ihc_load_weight8(const float* weight_ptr) {
+  vec_t<float, 8> weights;
+#if defined(CUTE_ARCH_LOAD256_SM100A_ENABLED)
+  if constexpr (kWeightsAligned32) {
+    asm volatile("ld.global.v8.f32 {%0,%1,%2,%3,%4,%5,%6,%7},[%8];"
+                 : "=f"(weights[0]), "=f"(weights[1]), "=f"(weights[2]), "=f"(weights[3]),
+                   "=f"(weights[4]), "=f"(weights[5]), "=f"(weights[6]), "=f"(weights[7])
+                 : "l"(weight_ptr));
+    return weights;
+  }
+#endif
+  *reinterpret_cast<vec_t<float, 4>*>(&weights[0]) = load<float, 4>(weight_ptr);
+  *reinterpret_cast<vec_t<float, 4>*>(&weights[4]) = load<float, 4>(weight_ptr + 4);
+  return weights;
+}
+
+}
+#endif
+
 namespace hpc {
 namespace iHC {
 
