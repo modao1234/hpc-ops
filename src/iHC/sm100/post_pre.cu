@@ -30,7 +30,7 @@ struct PostPreUmmaConfig : PostPreLayouts<kHiddenDim_> {
   using PostPreLayouts<kHiddenDim_>::kHiddenDim;
   static constexpr int kElementsPerThread = kPostPreElementsPerThread;
   static constexpr int kThreadsPerBlock = 256;
-  static constexpr int kMinBlocksPerSm = 2;
+  static constexpr int kMinBlocksPerSm = 4;
   static constexpr int kClusterX = ihc_post_pre_cluster_size(kHiddenDim);
   static constexpr int kTileM = 64;
   static constexpr int kTileK = 128;
@@ -82,7 +82,7 @@ struct PostPreUmmaConfig : PostPreLayouts<kHiddenDim_> {
     __align__(8) uint64_t ab_writable[kStageAB];
     uint32_t shm_tmem_addr;
     float sq[kTileM];
-    float projection[kTileM][kProjRows];
+    float projection[kProjRows][kTileM];
     float normsum[kTileM];
     __align__(16) float gate[kTileM][kHCMult];
   };
@@ -381,7 +381,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
     if (ilane < kTmemHalfSubpartition) {
 #pragma unroll
       for (int iproj = 0; iproj < kProjRows; ++iproj) {
-        smem.projection[irow_local][iproj] = projection[iproj];
+        smem.projection[iproj][irow_local] = projection[iproj];
       }
     }
     ihc_tmem_fence_before_sync();
@@ -404,7 +404,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
       total += peer->sq[idx];
 #pragma unroll
       for (int iproj = 0; iproj < kProjRows; ++iproj) {
-        projection[iproj] += peer->projection[idx][iproj];
+        projection[iproj] += peer->projection[iproj][idx];
       }
     }
     const float inv_rms = rsqrtf_ftz(total * (1.f / (kHCMult * kHiddenDim)) + norm_eps);
