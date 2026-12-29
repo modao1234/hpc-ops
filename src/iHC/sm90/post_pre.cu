@@ -9,13 +9,21 @@ namespace hpc {
 namespace iHC {
 namespace detail {
 
-template <int kHiddenDim>
+template <int kHiddenDim, bool kFuseRmsNorm, bool kCastBF16>
 struct Sm90PostPreTuning {
   static constexpr int kRowThreads = kHiddenDim == 3072 ? 192 : 256;
   static constexpr int kSingleRowThreads = kHiddenDim / kPostPreElementsPerThread;
+
+  static constexpr bool kFirstWaveHalfWidth =
+      kHiddenDim == 4096 || (kHiddenDim == 6144 && !kFuseRmsNorm);
+  static constexpr int kFirstWaveThreads =
+      kFirstWaveHalfWidth ? kSingleRowThreads / 2 : kSingleRowThreads;
+  static constexpr int kFirstWaveMinBlocks =
+      kFirstWaveHalfWidth ? (kHiddenDim == 4096 && !kFuseRmsNorm ? 2 : 1) : 0;
+
   static constexpr int kClusterX = kHiddenDim == 6144 ? 8 : 4;
   static constexpr int kTwoRowMinBlocks = kHiddenDim == 6144 ? 0 : 1;
-  static constexpr int kHalfWidthMinBlocks = kHiddenDim == 3072 ? 4 : 3;
+  static constexpr int kHalfWidthReloadMinBlocks = kHiddenDim == 3072 ? 4 : 3;
   static constexpr int kReloadMinBlocks = kHiddenDim == 4096 ? 4 : 0;
 
   static constexpr int compact_shared_min_tokens(int sms) {
@@ -23,17 +31,23 @@ struct Sm90PostPreTuning {
   }
 
   static constexpr int cluster_max(int sms) { return kHiddenDim == 6144 ? 3 * sms / 5 : sms / 2; }
+
+  static constexpr bool use_full_row_pairs(int waves) {
+    if constexpr (kHiddenDim == 3072) return waves == 2;
+    if (waves == 2) return kFuseRmsNorm;
+    if (waves == 5) return !(kFuseRmsNorm && kCastBF16);
+    return (waves >= 6 && waves <= 8) || waves == 10 || waves == 16;
+  }
 };
 
 template <int kHiddenDim, bool kFuseRmsNorm, bool kCastBF16, bool kUsePDL>
 static cudaError_t launch_sm90(const PostPreParams& p) {
-  using Tuning = Sm90PostPreTuning<kHiddenDim>;
+  using Tuning = Sm90PostPreTuning<kHiddenDim, kFuseRmsNorm, kCastBF16>;
   constexpr int kThreads = Tuning::kRowThreads;
   constexpr int kSingleRowThreads = Tuning::kSingleRowThreads;
   constexpr bool kWeightsAligned32 = false;
   constexpr bool kSharedPost = true;
-  constexpr bool kUsePairFma = false;
-  constexpr bool kRetainPostOutput = false;
+
   using ProjectRow =
       PostPreRowsConfig<kHiddenDim, 1, kThreads, kThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
   using ProjectTwoRows =
@@ -43,15 +57,19 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
                         kCastBF16, kUsePDL, kWeightsAligned32, false, Tuning::kTwoRowMinBlocks>;
   using SharedRows = PostPreRowsConfig<kHiddenDim, 2, kThreads, kThreads / 2, kFuseRmsNorm,
                                        kCastBF16, kUsePDL, kWeightsAligned32, kSharedPost, 2>;
-  using FullWidthRow =
-      PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
+
+  constexpr bool kUsePairFma = false;
+  constexpr bool kRetainPostOutput = true;
+  using FirstWaveRow = PostPreSingleRowConfig<kHiddenDim, Tuning::kFirstWaveThreads, kFuseRmsNorm,
+                                              kCastBF16, kUsePDL, kWeightsAligned32, kUsePairFma,
+                                              kRetainPostOutput, Tuning::kFirstWaveMinBlocks>;
   using HalfWidthReloadRow =
       PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads / 2, kFuseRmsNorm, kCastBF16, kUsePDL,
-                             kWeightsAligned32, kUsePairFma, kRetainPostOutput,
-                             Tuning::kHalfWidthMinBlocks>;
+                             kWeightsAligned32, kUsePairFma, !kRetainPostOutput,
+                             Tuning::kHalfWidthReloadMinBlocks>;
   using ReloadRow =
       PostPreSingleRowConfig<kHiddenDim, 128, kFuseRmsNorm, kCastBF16, kUsePDL, kWeightsAligned32,
-                             kUsePairFma, kRetainPostOutput, Tuning::kReloadMinBlocks>;
+                             kUsePairFma, !kRetainPostOutput, Tuning::kReloadMinBlocks>;
 
   // Only the rows kernel supports unaligned gates and offsets beyond 32 bits.
   constexpr int kMaxGateRows = std::numeric_limits<int>::max() / kChannelCount;
@@ -68,7 +86,17 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
       return launch_cluster<Config>(p);
     }
   }
-  if (waves == 1) return launch_single_row<FullWidthRow>(p);
+  if (waves == 1) return launch_single_row<FirstWaveRow>(p);
+  if constexpr (kHiddenDim != 6144) {
+    if (tokens % 2 == 0 && Tuning::use_full_row_pairs(waves)) {
+      constexpr bool kFullTiles = true;
+      using FullRowPairs =
+          PostPreRowsConfig<kHiddenDim, 2, kSingleRowThreads, kSingleRowThreads / 2, kFuseRmsNorm,
+                            kCastBF16, kUsePDL, kWeightsAligned32, false, Tuning::kTwoRowMinBlocks,
+                            kFullTiles>;
+      return launch_rows<FullRowPairs>(p);
+    }
+  }
   if (waves == 2) return launch_rows<WideRows>(p);
 
   if constexpr (kHiddenDim == 6144) {

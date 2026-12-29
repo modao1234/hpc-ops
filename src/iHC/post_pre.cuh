@@ -104,7 +104,8 @@ struct PostPreSingleRowConfig : PostPreLayouts<kHiddenDim_> {
 
 template <int kHiddenDim_, int kRowsPerBlock_, int kThreadsPerBlock_, int kEpilogueThreadsPerRow_,
           bool kFuseRmsNorm_, bool kCastBfloatForNorm_, bool kUsePDL_ = false,
-          bool kWeightsAligned32_ = false, bool kSharedPost_ = false, int kMinBlocksPerSm_ = 0>
+          bool kWeightsAligned32_ = false, bool kSharedPost_ = false, int kMinBlocksPerSm_ = 0,
+          bool kFullTiles_ = false>
 struct PostPreRowsConfig : PostPreLayouts<kHiddenDim_> {
   using PostPreLayouts<kHiddenDim_>::kHiddenDim;
   static constexpr int kRowsPerBlock = kRowsPerBlock_;
@@ -126,9 +127,10 @@ struct PostPreRowsConfig : PostPreLayouts<kHiddenDim_> {
   static constexpr bool kSkipFirstRowCheck =
       HPC_TARGET_ARCH == 90 && kSharedPost && kThreadsPerBlock == 256;
   static constexpr bool kFuseGateReduction = HPC_TARGET_ARCH == 90;
-  static constexpr bool kUnrollChannels = HPC_TARGET_ARCH == 90 && kRowsPerBlock == 1;
-  static constexpr bool kStaticSingleRow =
-      kUnrollChannels || (kRowsPerBlock == 1 && kHiddenDim == 4096 && kFuseRmsNorm);
+  static constexpr bool kFullTiles =
+      kFullTiles_ ||
+      (kRowsPerBlock == 1 && (HPC_TARGET_ARCH == 90 || (kHiddenDim == 4096 && kFuseRmsNorm)));
+  static constexpr bool kUnrollChannels = HPC_TARGET_ARCH == 90 && kFullTiles;
 
   using SLayoutPost = decltype(cute::make_layout(
       cute::Shape<cute::Int<kRowsPerBlock>, cute::Int<kChannelCount>, cute::Int<kHiddenDim>>{},
@@ -606,7 +608,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
   constexpr bool kSharedPost = Config::kSharedPost;
   constexpr bool kFuseGateReduction = Config::kFuseGateReduction;
   constexpr bool kUnrollChannels = Config::kUnrollChannels;
-  constexpr bool kStaticSingleRow = Config::kStaticSingleRow;
+  constexpr bool kFullTiles = Config::kFullTiles;
 
   if constexpr (kUsePDL) {
     cudaGridDependencySynchronize();
@@ -616,7 +618,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
       Config::make_gmem_tensors(xa_ptr, residual_ptr, y_ptr, z_ptr, w_ptr, num_batch);
 
   const int row_base = blockIdx.x * kRowsPerBlock;
-  const int valid_rows = kStaticSingleRow ? 1 : min(kRowsPerBlock, num_batch - row_base);
+  const int valid_rows = kFullTiles ? kRowsPerBlock : min(kRowsPerBlock, num_batch - row_base);
   const auto idx = threadIdx.x;
 
   __shared__ float smem_partial[kRowsPerBlock][kProjRows + 1][kWarpsPerBlock];
