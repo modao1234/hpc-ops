@@ -1,108 +1,142 @@
 // Copyright 2026 Tencent
 // Copyright 2026, The FlagOS Contributors.
 
+#include <limits>
+
 #include "src/iHC/post_pre.cuh"
 
 namespace hpc {
 namespace iHC {
 namespace detail {
 
-template <int kHidden, bool kFuse, bool kCast, bool kUsePDL>
-struct Sm90PostPreLauncher {
-  const PostPreParams& p;
-  static constexpr int kThreads = kHidden == 3072 ? 192 : 256;
-  static constexpr int kHiddenThreads = kHidden / kPostPreElementsPerThread;
-  static constexpr bool kSm90Rows = true;
-  static constexpr bool kWideLoads = false;
+template <int kHiddenDim>
+struct Sm90PostPreTuning {
+  static constexpr int kRowThreads = kHiddenDim == 3072 ? 192 : 256;
+  static constexpr int kSingleRowThreads = kHiddenDim / kPostPreElementsPerThread;
+  static constexpr int kClusterX = kHiddenDim == 6144 ? 8 : 4;
+  static constexpr int kTwoRowMinBlocks = kHiddenDim == 6144 ? 0 : 1;
+  static constexpr int kReloadMinBlocks = kHiddenDim == 4096 ? 4 : 0;
+  static constexpr int kCompactSharedMinTokens = 3072;
 
-  template <int kBlockThreads, int kRows = 1, int kMinBlocks = 0>
-  cudaError_t rows() const {
-    using Config = PostPreRowsConfig<kHidden, kRows, kBlockThreads, kBlockThreads, kFuse, kCast,
-                                     kUsePDL, kWideLoads, false, kSm90Rows, kMinBlocks>;
-    return launch_rows<Config>(p);
-  }
-
-  template <int kBlockThreads, int kMinBlocks, int kEpilogueThreads>
-  cudaError_t shared() const {
-    using Config = PostPreRowsConfig<kHidden, 2, kBlockThreads, kEpilogueThreads, kFuse, kCast,
-                                     kUsePDL, kWideLoads, true, kSm90Rows, kMinBlocks>;
-    return launch_rows<Config>(p);
-  }
-
-  template <int kBlockThreads, bool kRetain = true>
-  cudaError_t single() const {
-    using Config = PostPreSingleRowConfig<kHidden, kBlockThreads, kFuse, kCast, kUsePDL, kWideLoads,
-                                          false, kRetain>;
-    return launch_single_row<Config>(p);
-  }
-
-  cudaError_t run() const {
-    if (!post_gates_aligned(p)) return rows<kThreads>();
-    const int sms = get_sm_count();
-    if (sms <= 0) return cudaErrorInvalidDevice;
-    const int64_t tokens = p.num_batch;
-    // One wave corresponds to one token per SM before tiling.
-    const int waves = 1 + (p.num_batch - 1) / sms;
-
-    if constexpr (kHidden != 3072) {
-      const int cluster_limit = kHidden == 6144 ? 3 * sms / 5 : sms / 2;
-      if (tokens <= cluster_limit) {
-        constexpr int kClusterX = kHidden == 6144 ? 8 : 4;
-        using Config = PostPreClusterConfig<kHidden, kClusterX, kFuse, kCast, kUsePDL>;
-        return launch_cluster<Config>(p);
-      }
-    }
-    if (tokens <= sms) return single<kHiddenThreads>();
-    if (waves == 2) {
-      constexpr int kMinBlocks = kHidden == 6144 ? 0 : 1;
-      return rows<kHiddenThreads, 2, kMinBlocks>();
-    }
-
-    if constexpr (kHidden == 6144) {
-      if (waves == 4 && ((kFuse && !kCast) || 8 * tokens >= 31 * sms)) {
-        return shared<kThreads, 2, 128>();
-      }
-      if (waves <= 4) return rows<kThreads>();
-      if (waves == 5) {
-        if constexpr (kFuse) {
-          return rows<96>();
-        } else {
-          return rows<kThreads, 2>();
-        }
-      }
-      return rows<kHiddenThreads / 2, 1, 2>();
-    } else if constexpr (kHidden == 4096) {
-      if (tokens >= 3 * sms && waves <= 4) {
-        return shared<kThreads, 2, 128>();
-      }
-      if (waves <= 3) return rows<kThreads>();
-      if (waves == 5 && kFuse && kCast) return rows<kThreads, 2>();
-      return single<kHiddenThreads / 2>();
-    } else {
-      static_assert(kHidden == 3072);
-      if (waves == 4 || (waves == 5 && 16 * tokens <= 65 * sms)) {
-        return shared<kHiddenThreads, 2, kHiddenThreads / 2>();
-      }
-      if ((waves == 6 && 2 * tokens <= 11 * sms) || waves == 8 || waves == 16 || tokens >= 3072) {
-        return shared<128, 3, 64>();
-      }
-      if (waves == 3 || (kFuse && waves >= 11 && waves <= 13)) {
-        return rows<kHiddenThreads, 2, 2>();
-      }
-      if ((waves == 5 && 2 * tokens <= 9 * sms) || waves == 7) {
-        return single<128, false>();
-      }
-      if (waves == 5) return rows<kThreads>();
-      if (waves == 9) return rows<kHiddenThreads>();
-      return single<kHiddenThreads / 2>();
-    }
-  }
+  static constexpr int cluster_max(int sms) { return kHiddenDim == 6144 ? 3 * sms / 5 : sms / 2; }
 };
 
+template <int kHiddenDim, bool kFuseRmsNorm, bool kCastBF16, bool kUsePDL>
+static cudaError_t launch_sm90(const PostPreParams& p) {
+  using Tuning = Sm90PostPreTuning<kHiddenDim>;
+  constexpr int kThreads = Tuning::kRowThreads;
+  constexpr int kSingleRowThreads = Tuning::kSingleRowThreads;
+  constexpr bool kWeightsAligned32 = false;
+  constexpr bool kSharedPost = true;
+  constexpr bool kUsePairFma = false;
+  constexpr bool kRetainPostOutput = false;
+  using ProjectRow =
+      PostPreRowsConfig<kHiddenDim, 1, kThreads, kThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
+  using ProjectTwoRows =
+      PostPreRowsConfig<kHiddenDim, 2, kThreads, kThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
+  using WideRows =
+      PostPreRowsConfig<kHiddenDim, 2, kSingleRowThreads, kSingleRowThreads, kFuseRmsNorm,
+                        kCastBF16, kUsePDL, kWeightsAligned32, false, Tuning::kTwoRowMinBlocks>;
+  using SharedRows = PostPreRowsConfig<kHiddenDim, 2, kThreads, kThreads / 2, kFuseRmsNorm,
+                                       kCastBF16, kUsePDL, kWeightsAligned32, kSharedPost, 2>;
+  using FullWidthRow =
+      PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
+  using HalfWidthRow =
+      PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads / 2, kFuseRmsNorm, kCastBF16, kUsePDL>;
+  using ReloadRow =
+      PostPreSingleRowConfig<kHiddenDim, 128, kFuseRmsNorm, kCastBF16, kUsePDL, kWeightsAligned32,
+                             kUsePairFma, kRetainPostOutput, Tuning::kReloadMinBlocks>;
+
+  // Only the rows kernel supports unaligned gates and offsets beyond 32 bits.
+  constexpr int kMaxGateRows = std::numeric_limits<int>::max() / kChannelCount;
+  const int tokens = p.num_batch;
+  if (!post_gates_aligned(p) || tokens > kMaxGateRows) return launch_rows<ProjectRow>(p);
+  const int sms = get_sm_count();
+  if (sms <= 0) return cudaErrorInvalidDevice;
+  const int waves = 1 + (tokens - 1) / sms;
+
+  if constexpr (kHiddenDim != 3072) {
+    if (tokens <= Tuning::cluster_max(sms)) {
+      using Config =
+          PostPreClusterConfig<kHiddenDim, Tuning::kClusterX, kFuseRmsNorm, kCastBF16, kUsePDL>;
+      return launch_cluster<Config>(p);
+    }
+  }
+  if (waves == 1) return launch_single_row<FullWidthRow>(p);
+  if (waves == 2) return launch_rows<WideRows>(p);
+
+  if constexpr (kHiddenDim == 6144) {
+    constexpr bool kFp32Norm = kFuseRmsNorm && !kCastBF16;
+    if (kFp32Norm && waves == 3 && tokens >= 2 * sms + sms / 2) {
+      using Config = PostPreRowsConfig<kHiddenDim, 1, kThreads, kThreads, kFuseRmsNorm, kCastBF16,
+                                       kUsePDL, kWeightsAligned32, false, 3>;
+      return launch_rows<Config>(p);
+    }
+    if (waves == 4 && (kFp32Norm || tokens >= 4 * sms - sms / 8)) {
+      return launch_rows<SharedRows>(p);
+    }
+    if (waves <= 4) return launch_rows<ProjectRow>(p);
+    if (waves == 5) {
+      if constexpr (kFuseRmsNorm) {
+        using Config = PostPreRowsConfig<kHiddenDim, 1, 96, 96, kFuseRmsNorm, kCastBF16, kUsePDL,
+                                         kWeightsAligned32, false, 5>;
+        return launch_rows<Config>(p);
+      } else {
+        return launch_rows<ProjectTwoRows>(p);
+      }
+    }
+    constexpr int kHalfThreads = kSingleRowThreads / 2;
+    using Config = PostPreRowsConfig<kHiddenDim, 1, kHalfThreads, kHalfThreads, kFuseRmsNorm,
+                                     kCastBF16, kUsePDL, kWeightsAligned32, false, 2>;
+    return launch_rows<Config>(p);
+  } else if constexpr (kHiddenDim == 4096) {
+    if (kFuseRmsNorm && ((waves == 3 && kCastBF16) || waves == 7 || waves == 8)) {
+      return launch_single_row<ReloadRow>(p);
+    }
+    if (tokens >= 3 * sms && tokens <= 4 * sms) return launch_rows<SharedRows>(p);
+    if (waves <= 3) return launch_rows<ProjectRow>(p);
+    if (!kFuseRmsNorm && waves <= 8) return launch_rows<WideRows>(p);
+    if (waves == 5 && kFuseRmsNorm && kCastBF16) return launch_rows<ProjectTwoRows>(p);
+    return launch_single_row<HalfWidthRow>(p);
+  } else {
+    static_assert(kHiddenDim == 3072);
+    using CompactSharedRows = PostPreRowsConfig<kHiddenDim, 2, 128, 64, kFuseRmsNorm, kCastBF16,
+                                                kUsePDL, kWeightsAligned32, kSharedPost, 3>;
+    if (waves == 4 || (waves == 5 && tokens <= 4 * sms + sms / 16)) {
+      using Config =
+          PostPreRowsConfig<kHiddenDim, 2, kSingleRowThreads, kSingleRowThreads / 2, kFuseRmsNorm,
+                            kCastBF16, kUsePDL, kWeightsAligned32, kSharedPost, 2>;
+      return launch_rows<Config>(p);
+    }
+    if (tokens >= Tuning::kCompactSharedMinTokens || waves == 8 || waves == 16 ||
+        (waves == 6 && tokens <= 5 * sms + sms / 2)) {
+      return launch_rows<CompactSharedRows>(p);
+    }
+    if (waves == 3 || (kFuseRmsNorm && waves >= 11 && waves <= 13)) {
+      using Config =
+          PostPreRowsConfig<kHiddenDim, 2, kSingleRowThreads, kSingleRowThreads, kFuseRmsNorm,
+                            kCastBF16, kUsePDL, kWeightsAligned32, false, 2>;
+      return launch_rows<Config>(p);
+    }
+    if (waves == 5) {
+      if (tokens <= 4 * sms + sms / 2) return launch_single_row<ReloadRow>(p);
+      return launch_rows<ProjectRow>(p);
+    }
+    if (waves == 7) return launch_single_row<ReloadRow>(p);
+    if (waves == 9) {
+      using Config = PostPreRowsConfig<kHiddenDim, 1, kSingleRowThreads, kSingleRowThreads,
+                                       kFuseRmsNorm, kCastBF16, kUsePDL>;
+      return launch_rows<Config>(p);
+    }
+    return launch_single_row<HalfWidthRow>(p);
+  }
+}
+
 cudaError_t launch_post_pre(const PostPreParams& p) {
-  return dispatch_post_pre(p, [&]<int kHidden, bool kFuse, bool kCast, bool kUsePDL>() {
-    return Sm90PostPreLauncher<kHidden, kFuse, kCast, kUsePDL>{p}.run();
-  });
+  return dispatch_post_pre(p,
+                           [&]<int kHiddenDim, bool kFuseRmsNorm, bool kCastBF16, bool kUsePDL>() {
+                             return launch_sm90<kHiddenDim, kFuseRmsNorm, kCastBF16, kUsePDL>(p);
+                           });
 }
 
 }  // namespace detail

@@ -19,6 +19,8 @@
 namespace hpc {
 namespace iHC {
 
+constexpr int sm100_cluster_size(int hidden_dim) { return hidden_dim == 3072 ? 6 : 8; }
+
 template <int kHiddenDim_, bool kFuseRmsNorm_>
 struct PostPreUmmaConfig : PostPreLayouts<kHiddenDim_> {
   using TA = cute::bfloat16_t;
@@ -31,7 +33,7 @@ struct PostPreUmmaConfig : PostPreLayouts<kHiddenDim_> {
   static constexpr int kElementsPerThread = kPostPreElementsPerThread;
   static constexpr int kThreadsPerBlock = 256;
   static constexpr int kMinBlocksPerSm = 4;
-  static constexpr int kClusterX = ihc_post_pre_cluster_size(kHiddenDim);
+  static constexpr int kClusterX = sm100_cluster_size(kHiddenDim);
   static constexpr int kTileM = 64;
   static constexpr int kTileK = 128;
   static constexpr int kParts = 3;
@@ -135,9 +137,9 @@ __device__ __forceinline__ void ihc_tmem_fence_after_sync() {
 // accumulators across both halves to shorten the FP32 summation chains.
 template <typename Config>
 __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPerSm)
-    fuse_ihc_post_pre_umma_kernel(__nv_bfloat16* y_ptr, __nv_bfloat16* z_ptr, float* H_post_out_ptr,
+    fuse_ihc_post_pre_umma_kernel(__nv_bfloat16* y_ptr, __nv_bfloat16* z_ptr, float* post_out_ptr,
                                   const __nv_bfloat16* xa_ptr, const __nv_bfloat16* residual_ptr,
-                                  const float* H_post_in_ptr, const float* w_ptr,
+                                  const float* post_in_ptr, const float* w_ptr,
                                   const float* hc_scale_ptr, const float* hc_base_ptr,
                                   int num_batch, float norm_eps, float hc_eps, float magnitude,
                                   const __nv_bfloat16* rms_weight_ptr, float rms_eps) {
@@ -258,7 +260,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
                 xa_ptr + layout_row(static_cast<int64_t>(irow), icol)));
             const auto rRes = to<float>(load<__nv_bfloat16, kElementsPerThread>(
                 residual_ptr + layout_channels(static_cast<int64_t>(irow), ichannel, icol)));
-            const float gate = H_post_in_ptr[irow * kHCMult + ichannel];
+            const float gate = post_in_ptr[irow * kHCMult + ichannel];
             vec_t<float, kElementsPerThread> rPost;
             auto* post_pairs = reinterpret_cast<float2*>(&rPost[0]);
             const auto* xa_pairs = reinterpret_cast<const float2*>(&rXa[0]);
@@ -413,7 +415,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
       smem.gate[idx][ichannel] =
           sigmoid(hc_scale_ptr[0] * (projection[ichannel] * inv_rms) + hc_base_ptr[ichannel]) +
           hc_eps;
-      H_post_out_ptr[(row_base + idx) * kHCMult + ichannel] =
+      post_out_ptr[(row_base + idx) * kHCMult + ichannel] =
           magnitude * sigmoid(hc_scale_ptr[1] * (projection[ichannel + kHCMult] * inv_rms) +
                               hc_base_ptr[ichannel + kHCMult]) +
           hc_eps;
@@ -506,9 +508,9 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
 template <typename Config>
 __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPerSm)
     fuse_ihc_post_pre_warpgroup_pipeline_kernel(__nv_bfloat16* y_ptr, __nv_bfloat16* z_ptr,
-                                                float* H_post_out_ptr, const __nv_bfloat16* xa_ptr,
+                                                float* post_out_ptr, const __nv_bfloat16* xa_ptr,
                                                 const __nv_bfloat16* residual_ptr,
-                                                const float* H_post_in_ptr, const float* w_ptr,
+                                                const float* post_in_ptr, const float* w_ptr,
                                                 const float* hc_scale_ptr, const float* hc_base_ptr,
                                                 float norm_eps, float hc_eps, float magnitude) {
   using namespace cute;  // NOLINT
@@ -562,7 +564,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
       for (int ichannel = 0; ichannel < kHCMult; ++ichannel) {
         const auto rRes = to<float>(load<__nv_bfloat16, kElementsPerThread>(
             residual_ptr + layout_channels(static_cast<int64_t>(irow), ichannel, icol)));
-        const float gate = H_post_in_ptr[irow * kHCMult + ichannel];
+        const float gate = post_in_ptr[irow * kHCMult + ichannel];
         vec_t<float, kElementsPerThread> rPost;
         auto* post_pairs = reinterpret_cast<float2*>(&rPost[0]);
         const auto* xa_pairs = reinterpret_cast<const float2*>(&rXa[0]);
@@ -631,7 +633,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
     }
     const float inv_rms = rsqrtf_ftz(sq * (1.f / (kHCMult * kHiddenDim)) + norm_eps);
     smem.pre_gates[idx] = sigmoid(hc_scale_ptr[0] * (pre * inv_rms) + hc_base_ptr[idx]) + hc_eps;
-    H_post_out_ptr[irow * kHCMult + idx] =
+    post_out_ptr[irow * kHCMult + idx] =
         magnitude * sigmoid(hc_scale_ptr[1] * (post * inv_rms) + hc_base_ptr[idx + kHCMult]) +
         hc_eps;
   }
@@ -691,18 +693,10 @@ static cudaError_t launch_umma(const PostPreParams& p) {
 static cudaError_t launch_warpgroup_pipeline(const PostPreParams& p) {
   using Config = PostPreWarpgroupPipelineConfig;
   auto kernel = kernels::fuse_ihc_post_pre_warpgroup_pipeline_kernel<Config>;
-  cudaLaunchConfig_t cfg{};
-  cfg.gridDim = dim3(p.num_batch);
-  cfg.blockDim = dim3(Config::kThreadsPerBlock);
-  cfg.dynamicSmemBytes = Config::kShmSize;
-  cfg.stream = p.stream;
-  cudaLaunchAttribute attr{};
-  attr.id = cudaLaunchAttributeProgrammaticStreamSerialization;
-  attr.val.programmaticStreamSerializationAllowed = Config::kUsePDL;
-  cfg.attrs = &attr;
-  cfg.numAttrs = 1;
-  return cudaLaunchKernelEx(&cfg, kernel, p.y, p.z, p.post_out, p.xa, p.residual, p.post_in,
-                            p.weight, p.scale, p.base, p.norm_eps, p.hc_eps, p.magnitude);
+  return launch_ihc_kernel<Config::kUsePDL>(
+      {dim3(p.num_batch), dim3(Config::kThreadsPerBlock), p.stream, 1, Config::kShmSize}, kernel,
+      p.y, p.z, p.post_out, p.xa, p.residual, p.post_in, p.weight, p.scale, p.base, p.norm_eps,
+      p.hc_eps, p.magnitude);
 }
 
 template <int kHiddenDim, bool kFuseRmsNorm, bool kCastBF16, bool kUsePDL>
@@ -742,8 +736,8 @@ static cudaError_t launch_sm100(const PostPreParams& p) {
   }
 
   if (gates_aligned && tokens <= Tuning::kClusterMax) {
-    using Config = PostPreClusterConfig<kHiddenDim, ihc_post_pre_cluster_size(kHiddenDim),
-                                        kFuseRmsNorm, kCastBF16, kUsePDL>;
+    using Config = PostPreClusterConfig<kHiddenDim, sm100_cluster_size(kHiddenDim), kFuseRmsNorm,
+                                        kCastBF16, kUsePDL>;
     return launch_cluster<Config>(p);
   }
 

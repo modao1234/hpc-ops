@@ -32,12 +32,14 @@ def torch_rms_norm(mixed, rms_weight, rms_eps=RMS_EPS):
     return (mixed_fp32 * inv_rms * rms_weight.float()).to(dtype=torch.bfloat16)
 
 
-def torch_ihc_pre(channels, weight, hc_scale, hc_base, rms_weight=None):
+def torch_ihc_pre(channels, weight, hc_scale, hc_base, rms_weight=None, cast_bfloat_for_norm=True):
     pre_mix, post_mix = torch_ihc_mixes(channels, weight, NORM_EPS).split(HC_MULT, dim=-1)
     pre_base, post_base = hc_base.split(HC_MULT)
     pre = torch.sigmoid(hc_scale[0] * pre_mix + pre_base) + HC_EPS
     post = MAGNITUDE * torch.sigmoid(hc_scale[1] * post_mix + post_base) + HC_EPS
-    output = torch.sum(pre.unsqueeze(-1) * channels.float(), dim=1).to(channels.dtype)
+    output = torch.sum(pre.unsqueeze(-1) * channels.float(), dim=1)
+    if rms_weight is None or cast_bfloat_for_norm:
+        output = output.to(channels.dtype)
     if rms_weight is not None:
         output = torch_rms_norm(output, rms_weight)
     return output, post
@@ -193,21 +195,100 @@ def test_fuse_ihc_post_pre(num_batch, hidden_dim, fuse_norm, weight_offset, post
     assert_ihc_close(ref_post, got_post, atol=2e-5, rtol=1e-4)
 
 
-def test_ihc_post_pre_signed_projection(monkeypatch):
-    # With all-positive inputs the projection can saturate the sigmoid and mask errors.
-    # Keep the reference projection in FP32 when positive and negative terms cancel.
+@pytest.fixture
+def signed_projection(monkeypatch, num_batch, hidden_dim, norm):
+    # Avoid saturated gates and TF32 rounding in the reference projection.
     monkeypatch.setattr(torch.backends.cuda.matmul, "allow_tf32", False)
-    residual, w, scale, base = make_pre_inputs(129, 4096)
-    residual.normal_()
+    x, w, scale, base = make_pre_inputs(num_batch, hidden_dim)
+    x.normal_()
     w.normal_(std=6e-3)
+    gamma = torch.rand_like(x[0, 0]) if norm != "none" else None
+    kwargs = dict(rms_weight=gamma, cast_bfloat_for_norm=norm == "bf16")
+    return x, w, scale, base, kwargs
+
+
+@pytest.mark.parametrize(
+    ("num_batch", "hidden_dim"),
+    [
+        (7, 6144),
+        (129, 4096),
+        (133, 6144),
+        (329, 6144),
+        (330, 6144),
+        (395, 6144),
+        (396, 4096),
+        (397, 4096),
+        (529, 4096),
+        (529, 6144),
+        (661, 3072),
+        (793, 3072),
+        (794, 4096),
+        (1056, 4096),
+        (1057, 4096),
+    ],
+)
+@pytest.mark.parametrize("norm", ["none", "bf16", "fp32"])
+def test_ihc_post_pre_signed_projection(signed_projection):
+    residual, w, scale, base, kwargs = signed_projection
     x = torch.randn_like(residual[:, 0]).contiguous()
     gates = torch.randn((x.size(0), HC_MULT), device=x.device)
     ref_y = torch_ihc_post(x, residual, gates)
-    ref_z, ref_post = torch_ihc_pre(ref_y, w, scale, base)
-    y, z, post = hpc.fuse_ihc_post_pre(x, residual, gates, w, scale, base)
+    ref_z, ref_post = torch_ihc_pre(ref_y, w, scale, base, **kwargs)
+    y, z, post = hpc.fuse_ihc_post_pre(
+        x, residual, gates, w, scale, base, rms_eps=RMS_EPS, **kwargs
+    )
     assert_ihc_close(ref_y, y, atol=2e-2, rtol=1e-2)
     assert_ihc_close(ref_z, z, atol=2e-2, rtol=1e-2)
     assert_ihc_close(ref_post, post, atol=2e-5, rtol=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("num_batch", "hidden_dim"),
+    [
+        (1, 6144),
+        (43, 3072),
+        (48, 6144),
+        (55, 4096),
+        (66, 6144),
+        (67, 6144),
+        (109, 6144),
+        (120, 6144),
+        (124, 6144),
+        (125, 6144),
+        (132, 6144),
+        (133, 3072),
+        (255, 3072),
+        (263, 4096),
+        (264, 4096),
+        (266, 4096),
+        (391, 6144),
+        (399, 6144),
+        (661, 4096),
+        (789, 4096),
+        (792, 4096),
+        (1057, 6144),
+        (1061, 6144),
+        (1320, 4096),
+        (1321, 4096),
+        (1579, 4096),
+        (1585, 3072),
+        (1848, 4096),
+        (1849, 4096),
+        (1851, 3072),
+        (12288, 4096),
+    ],
+)
+@pytest.mark.parametrize("norm", ["none", "bf16", "fp32"])
+def test_ihc_pre_head_signed_projection(signed_projection):
+    x, w, scale, base, kwargs = signed_projection
+    ref, ref_post = torch_ihc_pre(x, w, scale, base, **kwargs)
+    pre, post = hpc.fuse_ihc_pre(x, w, scale, base, rms_eps=RMS_EPS, **kwargs)
+    head = torch.ops.hpc.fuse_ihc_head(
+        x, w[:HC_MULT], scale[:1], base[:HC_MULT], NORM_EPS, HC_EPS, rms_eps=RMS_EPS, **kwargs
+    )
+    torch.testing.assert_close(pre, ref, atol=2e-2, rtol=1e-2)
+    torch.testing.assert_close(head, ref, atol=2e-2, rtol=1e-2)
+    torch.testing.assert_close(post, ref_post, atol=2e-5, rtol=1e-4)
 
 
 def bit_diff(a: torch.Tensor, b: torch.Tensor) -> int:
