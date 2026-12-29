@@ -15,8 +15,12 @@ struct Sm90PostPreTuning {
   static constexpr int kSingleRowThreads = kHiddenDim / kPostPreElementsPerThread;
   static constexpr int kClusterX = kHiddenDim == 6144 ? 8 : 4;
   static constexpr int kTwoRowMinBlocks = kHiddenDim == 6144 ? 0 : 1;
+  static constexpr int kHalfWidthMinBlocks = kHiddenDim == 3072 ? 4 : 3;
   static constexpr int kReloadMinBlocks = kHiddenDim == 4096 ? 4 : 0;
-  static constexpr int kCompactSharedMinTokens = 3072;
+
+  static constexpr int compact_shared_min_tokens(int sms) {
+    return sm90_token_threshold(3072, sms);
+  }
 
   static constexpr int cluster_max(int sms) { return kHiddenDim == 6144 ? 3 * sms / 5 : sms / 2; }
 };
@@ -41,8 +45,10 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
                                        kCastBF16, kUsePDL, kWeightsAligned32, kSharedPost, 2>;
   using FullWidthRow =
       PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads, kFuseRmsNorm, kCastBF16, kUsePDL>;
-  using HalfWidthRow =
-      PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads / 2, kFuseRmsNorm, kCastBF16, kUsePDL>;
+  using HalfWidthReloadRow =
+      PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads / 2, kFuseRmsNorm, kCastBF16, kUsePDL,
+                             kWeightsAligned32, kUsePairFma, kRetainPostOutput,
+                             Tuning::kHalfWidthMinBlocks>;
   using ReloadRow =
       PostPreSingleRowConfig<kHiddenDim, 128, kFuseRmsNorm, kCastBF16, kUsePDL, kWeightsAligned32,
                              kUsePairFma, kRetainPostOutput, Tuning::kReloadMinBlocks>;
@@ -97,7 +103,12 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
     if (waves <= 3) return launch_rows<ProjectRow>(p);
     if (!kFuseRmsNorm && waves <= 8) return launch_rows<WideRows>(p);
     if (waves == 5 && kFuseRmsNorm && kCastBF16) return launch_rows<ProjectTwoRows>(p);
-    return launch_single_row<HalfWidthRow>(p);
+    if (waves == 5 || waves == 10 || waves == 16) {
+      using HalfWidthRow = PostPreSingleRowConfig<kHiddenDim, kSingleRowThreads / 2, kFuseRmsNorm,
+                                                  kCastBF16, kUsePDL>;
+      return launch_single_row<HalfWidthRow>(p);
+    }
+    return launch_single_row<HalfWidthReloadRow>(p);
   } else {
     static_assert(kHiddenDim == 3072);
     using CompactSharedRows = PostPreRowsConfig<kHiddenDim, 2, 128, 64, kFuseRmsNorm, kCastBF16,
@@ -108,7 +119,7 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
                             kCastBF16, kUsePDL, kWeightsAligned32, kSharedPost, 2>;
       return launch_rows<Config>(p);
     }
-    if (tokens >= Tuning::kCompactSharedMinTokens || waves == 8 || waves == 16 ||
+    if (tokens >= Tuning::compact_shared_min_tokens(sms) || waves == 8 || waves == 16 ||
         (waves == 6 && tokens <= 5 * sms + sms / 2)) {
       return launch_rows<CompactSharedRows>(p);
     }
@@ -128,7 +139,7 @@ static cudaError_t launch_sm90(const PostPreParams& p) {
                                        kFuseRmsNorm, kCastBF16, kUsePDL>;
       return launch_rows<Config>(p);
     }
-    return launch_single_row<HalfWidthRow>(p);
+    return launch_single_row<HalfWidthReloadRow>(p);
   }
 }
 

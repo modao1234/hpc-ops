@@ -121,7 +121,6 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
                                          float rms_eps = 0.f) {
   constexpr int kHCDim = kHCMult * kHiddenDim;
   using Slot = PartialSlot<kHCMult, kHasPost>;
-  constexpr int kProjRows = Slot::kProjRows;
   constexpr int kBlockD = kThreadsPerBlock * kElementsPerThread;
   constexpr float kInvHCDim = 1.0f / kHCDim;
   constexpr float kInvHiddenDim = 1.0f / kHiddenDim;
@@ -144,32 +143,59 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
     return;
   }
 
-  __shared__ float smem_reduced[kProjRows + 1];
+  [[maybe_unused]] __shared__ float smem_reduced[Slot::kStride];
   __shared__ float smem_pre_gates[kHCMult];
-
   const int tid = threadIdx.x;
   auto gPartial = Slot::template make_tensor<kNumSplits>(partial_ptr, token_idx);
-  if (tid < kProjRows + 1) {
+  auto sum_splits = [&](int slot) {
     float sum = 0.f;
-    for (int split_idx = 0; split_idx < kNumSplits; ++split_idx) {
-      sum += gPartial(split_idx, tid);
+#pragma unroll
+    for (int split = 0; split < kNumSplits; ++split) {
+      sum += gPartial(split, slot);
     }
-    smem_reduced[tid] = sum;
-  }
-  __syncthreads();
+    return sum;
+  };
 
-  const float rms_scale = rsqrtf_ftz(smem_reduced[0] * kInvHCDim + norm_eps);
-  if (tid < kHCMult) {
-    const int channel = tid;
-    const float mixes_pre = smem_reduced[1 + channel] * rms_scale;
-    smem_pre_gates[channel] = sigmoid(hc_scale_ptr[0] * mixes_pre + hc_base_ptr[channel]) + hc_eps;
+  if constexpr (HPC_TARGET_ARCH == 90) {
+    // Lane zero broadcasts the sum of squares to the projection lanes.
+    static_assert(Slot::kStride < kWarpSize);
+    if (tid < Slot::kStride) {
+      constexpr unsigned kSlotMask = (1u << Slot::kStride) - 1;
+      const int proj = tid == 0 ? 0 : tid - 1;
+      const float scale = hc_scale_ptr[proj / kHCMult];
+      const float bias = hc_base_ptr[proj];
+      const float sum = sum_splits(tid);
+      const float sqsum = __shfl_sync(kSlotMask, sum, 0);
+      const float inv_rms = rsqrtf_ftz(sqsum * kInvHCDim + norm_eps);
+      const float gate = sigmoid(scale * (sum * inv_rms) + bias);
+      if (tid > 0 && proj < kHCMult) smem_pre_gates[proj] = gate + hc_eps;
+      if constexpr (kHasPost) {
+        if (blockIdx.y == 0 && proj >= kHCMult) {
+          post_out_ptr[static_cast<int64_t>(token_idx) * kHCMult + (proj - kHCMult)] =
+              magnitude * gate + hc_eps;
+        }
+      }
+    }
+  } else {
+    if (tid < Slot::kStride) {
+      smem_reduced[tid] = sum_splits(tid);
+    }
+    __syncthreads();
 
-    if constexpr (kHasPost) {
-      if (blockIdx.y == 0) {
-        const float mixes_post = smem_reduced[1 + kHCMult + channel] * rms_scale;
-        post_out_ptr[static_cast<int64_t>(token_idx) * kHCMult + channel] =
-            magnitude * sigmoid(hc_scale_ptr[1] * mixes_post + hc_base_ptr[kHCMult + channel]) +
-            hc_eps;
+    const float rms_scale = rsqrtf_ftz(smem_reduced[0] * kInvHCDim + norm_eps);
+    if (tid < kHCMult) {
+      const int channel = tid;
+      const float mixes_pre = smem_reduced[1 + channel] * rms_scale;
+      smem_pre_gates[channel] =
+          sigmoid(hc_scale_ptr[0] * mixes_pre + hc_base_ptr[channel]) + hc_eps;
+
+      if constexpr (kHasPost) {
+        if (blockIdx.y == 0) {
+          const float mixes_post = smem_reduced[1 + kHCMult + channel] * rms_scale;
+          post_out_ptr[static_cast<int64_t>(token_idx) * kHCMult + channel] =
+              magnitude * sigmoid(hc_scale_ptr[1] * mixes_post + hc_base_ptr[kHCMult + channel]) +
+              hc_eps;
+        }
       }
     }
   }
@@ -237,10 +263,10 @@ static constexpr int kDefaultStage2Threads = 256;
 
 // The workspace query and both kernels must agree on the split width.
 template <bool kHasPost>
-static constexpr int splitk_block_k(int num_batch, int hidden_dim) {
+static constexpr int splitk_block_k(int num_batch, int hidden_dim, int sms) {
   if constexpr (HPC_TARGET_ARCH == 90) {
     if (num_batch < 2) return 1024;
-    return num_batch < 48 ? 2048 : 4096;
+    return num_batch < detail::sm90_token_threshold(48, sms) ? 2048 : 4096;
   } else if constexpr (kHasPost) {
     return num_batch < 48 ? 1024 : 4096;
   } else {
@@ -254,10 +280,7 @@ static constexpr int splitk_block_k(int num_batch, int hidden_dim) {
 }
 
 template <bool kHasPost>
-static int splitk_token_threshold(int hidden_dim, bool fuse_rms_norm) {
-  const int sms = get_sm_count();
-  if (sms <= 0) return 0;
-
+static int splitk_token_threshold(int hidden_dim, bool fuse_rms_norm, int sms) {
   if constexpr (HPC_TARGET_ARCH == 90) {
     if constexpr (kHasPost) {
       if (hidden_dim == 3072) return fuse_rms_norm ? 3 * sms / 4 : 2 * sms / 3;
@@ -284,7 +307,7 @@ static int splitk_token_threshold(int hidden_dim, bool fuse_rms_norm) {
 
 template <int kHiddenDim, int kBlockK, bool kFuseRmsNorm = false, bool kCastBfloatForNorm = false,
           bool kHasPost = true>
-static cudaError_t launch_splitk(const detail::PreHeadParams& p, float* scratch_ptr) {
+static cudaError_t launch_splitk(const detail::PreHeadParams& p, float* scratch_ptr, int sms) {
   if (p.num_batch == 0) return cudaSuccess;
   constexpr int kHCMult = kChannelCount;
   constexpr int kHCDim = kHCMult * kHiddenDim;
@@ -297,7 +320,7 @@ static cudaError_t launch_splitk(const detail::PreHeadParams& p, float* scratch_
                                                        kStage1Threads, kBlockK, kUsePDL, kHasPost,
                                                        kSeparateSplitOffset>;
     if constexpr (HPC_TARGET_ARCH == 90 && kHasPost && kHiddenDim == 6144 && kBlockK == 4096) {
-      if (p.num_batch > get_sm_count() / 2) {
+      if (p.num_batch > sms / 2) {
         stage1 =
             ihc_pre_or_head_stage1_splitk_kernel<kHCMult, kHiddenDim, kElementsPerVector,
                                                  kStage1Threads, kBlockK, kUsePDL, kHasPost, true>;
@@ -333,11 +356,16 @@ static cudaError_t launch_splitk(const detail::PreHeadParams& p, float* scratch_
 
 template <int kHiddenDim, bool kFuseRmsNorm, bool kCastBfloatForNorm, bool kHasPost = true>
 static cudaError_t dispatch_splitk(const detail::PreHeadParams& p, float* scratch_ptr) {
+  int sms = 0;
+  if constexpr (HPC_TARGET_ARCH == 90) {
+    sms = get_sm_count();
+    if (sms <= 0) return cudaErrorInvalidDevice;
+  }
   auto launch = [&]<int kBlockK>() -> cudaError_t {
     return launch_splitk<kHiddenDim, kBlockK, kFuseRmsNorm, kCastBfloatForNorm, kHasPost>(
-        p, scratch_ptr);
+        p, scratch_ptr, sms);
   };
-  switch (splitk_block_k<kHasPost>(p.num_batch, kHiddenDim)) {
+  switch (splitk_block_k<kHasPost>(p.num_batch, kHiddenDim, sms)) {
     case 1024:
       return launch.template operator()<1024>();
     case 2048:
@@ -357,12 +385,18 @@ static size_t scratch_floats(int num_batch, int hc_mult, int hidden_dim, bool fu
                              DispatchMode mode) {
   if (mode == DispatchMode::kRow || num_batch <= 0 || hc_mult != kChannelCount) return 0;
   if (!is_supported_hidden_dim(hidden_dim)) return 0;
+  int sms = 0;
+  if (HPC_TARGET_ARCH == 90 || mode == DispatchMode::kAuto) {
+    sms = get_sm_count();
+    if (sms <= 0) return 0;
+  }
   if (mode == DispatchMode::kAuto &&
-      num_batch >= splitk_token_threshold<kHasPost>(hidden_dim, fuse_rms_norm)) {
+      num_batch >= splitk_token_threshold<kHasPost>(hidden_dim, fuse_rms_norm, sms)) {
     return 0;
   }
   constexpr int kSlotSize = PartialSlot<kChannelCount, kHasPost>::kStride;
-  const int num_splits = hc_mult * hidden_dim / splitk_block_k<kHasPost>(num_batch, hidden_dim);
+  const int num_splits =
+      hc_mult * hidden_dim / splitk_block_k<kHasPost>(num_batch, hidden_dim, sms);
   return static_cast<size_t>(num_batch) * num_splits * kSlotSize;
 }
 

@@ -208,19 +208,21 @@ __global__ void __launch_bounds__(kThreadsPerBlock)
   }
 }
 
-template <int kHCMult, int kHiddenDim, int kElementsPerThread, int kThreadsPerBlock,
-          bool kUsePDL = false>
+template <int kHCMult, int kHiddenDim, int kElementsPerThread, int kThreadsPerBlock, bool kUsePDL,
+          bool kGroupByRow>
 __global__ void __launch_bounds__(kThreadsPerBlock)
     fuse_ihc_post_kernel(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr,
                          const __nv_bfloat16* residual_ptr, const float* post_gates_ptr) {
   if constexpr (kUsePDL) {
     cudaGridDependencySynchronize();
   }
-  const int row = blockIdx.x;
+  constexpr int kBlocksPerRow = kHiddenDim / (kThreadsPerBlock * kElementsPerThread);
+  const int row = kGroupByRow ? blockIdx.x / kBlocksPerRow : blockIdx.x;
+  const int block_col = kGroupByRow ? blockIdx.x % kBlocksPerRow : blockIdx.y;
   const auto post_gates = load<float, kHCMult>(post_gates_ptr + row * kHCMult);
 
   const auto tid = threadIdx.x;
-  const int col = (blockIdx.y * blockDim.x + tid) * kElementsPerThread;
+  const int col = (block_col * blockDim.x + tid) * kElementsPerThread;
   const __nv_bfloat16* x_row_ptr = x_ptr + row * kHiddenDim + col;
   constexpr RowMajorLayout<kHCMult, kHiddenDim> channels{};
   const int offset = row * cute::cosize(channels);
@@ -358,7 +360,7 @@ static cudaError_t dispatch_pre_head_sm90(int num_batch, Launch launch) {
         return launch(PreHeadTile<3, 256>{});
       }
       if (waves > 8 && waves <= 12) return launch(PreHeadTile<4, 128>{});
-      if (kFuseRmsNorm && num_batch >= 12288) {
+      if (kFuseRmsNorm && num_batch >= sm90_token_threshold(12288, sms)) {
         return launch(PreHeadTile<4, 256, PreHeadSchedule::kSeparateReduction>{0});
       }
     }
@@ -431,39 +433,56 @@ static cudaError_t launch_pre_head(const PreHeadParams& p) {
   }
 }
 
-template <int kHiddenDim, int kThreads>
+template <int kHiddenDim, int kThreads, bool kGroupByRow>
 static cudaError_t launch_post_shape(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr,
                                      const __nv_bfloat16* residual_ptr, const float* post_gates_ptr,
-                                     int num_batch, int blocks_per_row, cudaStream_t stream,
-                                     bool use_pdl) {
-  dim3 block(kThreads);
-  dim3 grid(num_batch, blocks_per_row, 1);
+                                     int num_batch, cudaStream_t stream, bool use_pdl) {
+  constexpr int kBlockWidth = kThreads * kElementsPerVector;
+  static_assert(kHiddenDim % kBlockWidth == 0);
+  constexpr int kBlocksPerRow = kHiddenDim / kBlockWidth;
+  const dim3 block(kThreads);
+  const dim3 grid = kGroupByRow ? dim3(num_batch * kBlocksPerRow) : dim3(num_batch, kBlocksPerRow);
 
   auto launch = [&]<bool kUsePDL>() -> cudaError_t {
     auto kernel = kernels::fuse_ihc_post_kernel<kChannelCount, kHiddenDim, kElementsPerVector,
-                                                kThreads, kUsePDL>;
+                                                kThreads, kUsePDL, kGroupByRow>;
     return launch_ihc_kernel<kUsePDL>({grid, block, stream}, kernel, output_ptr, x_ptr,
                                       residual_ptr, post_gates_ptr);
   };
   return use_pdl ? launch.template operator()<true>() : launch.template operator()<false>();
 }
 
+inline bool should_group_post_by_row(int64_t residual_bytes) {
+  static const int64_t threshold_bytes = []() -> int64_t {
+    constexpr int64_t kReferenceThresholdBytes = 32 * 1024 * 1024;
+    constexpr int64_t kReferenceL2Bytes = 50 * 1024 * 1024;
+    cudaDeviceProp prop;
+    if (cudaGetDeviceProperties(&prop, 0) != cudaSuccess) return kReferenceThresholdBytes;
+    return kReferenceThresholdBytes * prop.l2CacheSize / kReferenceL2Bytes;
+  }();
+  return residual_bytes >= threshold_bytes;
+}
+
 template <int kHiddenDim>
 static cudaError_t launch_post(__nv_bfloat16* output_ptr, const __nv_bfloat16* x_ptr,
                                const __nv_bfloat16* residual_ptr, const float* post_gates_ptr,
                                int num_batch, cudaStream_t stream, bool use_pdl) {
-  auto launch = [&]<int kThreads>() -> cudaError_t {
-    constexpr int kBlockWidth = kThreads * kElementsPerVector;
-    static_assert(kHiddenDim % kBlockWidth == 0);
+  auto launch = [&]<int kThreads, bool kGroupByRow = false>() -> cudaError_t {
     return launch_row_chunks<kHiddenDim>(num_batch, [&](int64_t first, int rows) {
       const int64_t offset = first * kHiddenDim;
-      return launch_post_shape<kHiddenDim, kThreads>(
+      return launch_post_shape<kHiddenDim, kThreads, kGroupByRow>(
           output_ptr + offset * kChannelCount, x_ptr + offset,
           residual_ptr + offset * kChannelCount, post_gates_ptr + first * kChannelCount, rows,
-          kHiddenDim / kBlockWidth, stream, use_pdl);
+          stream, use_pdl);
     });
   };
-  if constexpr (HPC_ARCH_IN((100, 103)) && kHiddenDim == 4096) {
+  if constexpr (HPC_TARGET_ARCH == 90) {
+    // Group blocks by row to keep accesses to large residual tensors contiguous.
+    constexpr int kRowBytes = kChannelCount * kHiddenDim * sizeof(__nv_bfloat16);
+    if (should_group_post_by_row(static_cast<int64_t>(num_batch) * kRowBytes)) {
+      return launch.template operator()<kPostThreadsPerBlock, true>();
+    }
+  } else if constexpr (HPC_ARCH_IN((100, 103)) && kHiddenDim == 4096) {
     if (num_batch >= 4096) return launch.template operator()<256>();
   }
   return launch.template operator()<kPostThreadsPerBlock>();

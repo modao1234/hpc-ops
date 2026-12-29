@@ -123,6 +123,8 @@ struct PostPreRowsConfig : PostPreLayouts<kHiddenDim_> {
   static constexpr bool kUsePDL = kUsePDL_;
   static constexpr bool kWeightsAligned32 = kWeightsAligned32_;
   static constexpr bool kSharedPost = kSharedPost_;
+  static constexpr bool kSkipFirstRowCheck =
+      HPC_TARGET_ARCH == 90 && kSharedPost && kThreadsPerBlock == 256;
   static constexpr bool kFuseGateReduction = HPC_TARGET_ARCH == 90;
   static constexpr bool kUnrollChannels = HPC_TARGET_ARCH == 90 && kRowsPerBlock == 1;
   static constexpr bool kStaticSingleRow =
@@ -317,7 +319,27 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
   // Publish all projection and input-norm partials before any DSM reads.
   cluster.sync();
 
-  if (idx < kHCMult) {
+  if constexpr (HPC_TARGET_ARCH == 90 && kClusterX == 8) {
+    // Read one projection per lane and broadcast the sum of squares within the warp.
+    if (idx <= kProjRows) {
+      constexpr unsigned kProjectionMask = (1u << (kProjRows + 1)) - 1;
+      const int proj = idx == kProjRows ? 0 : idx;
+      const float scale = hc_scale_ptr[proj / kHCMult];
+      const float bias = hc_base_ptr[proj];
+      float sum = 0.f;
+#pragma unroll
+      for (int ipeer = 0; ipeer < kClusterX; ++ipeer) {
+        sum += cluster.map_shared_rank(&smem, ipeer)->sums[idx];
+      }
+      const float sqsum = __shfl_sync(kProjectionMask, sum, kProjRows);
+      const float inv_rms = rsqrtf_ftz(sqsum * (1.f / (kHCMult * kHiddenDim)) + norm_eps);
+      const float gate = sigmoid(scale * (sum * inv_rms) + bias);
+      if (idx < kHCMult) smem.pre_gates[idx] = gate + hc_eps;
+      if (idx >= kHCMult && idx < kProjRows && icta_in_cluster == 0) {
+        post_out_ptr[irow * kHCMult + (idx - kHCMult)] = magnitude * gate + hc_eps;
+      }
+    }
+  } else if (idx < kHCMult) {
     float pre = 0.f;
     float post = 0.f;
     float total = 0.f;
@@ -433,7 +455,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
   __shared__ float smem_partial[kProjRows + 1][kWarpsPerBlock];
   __shared__ float smem_pre_gates[kHCMult];
   __shared__ float smem_norm_partial[kWarpsPerBlock];
-  __shared__ float smem_rms_inv;
+  [[maybe_unused]] __shared__ float smem_rms_scale;
 
   vec_t<__nv_bfloat16, kElementsPerThread> rPostCache[kChunksPerRow][kHCMult];
   float acc_dot[kProjRows] = {};
@@ -533,15 +555,18 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
     }
     __syncthreads();
 
-    if (idx == 0) {
+    constexpr bool kComputeRmsPerThread = HPC_TARGET_ARCH == 90 && kChunksPerRow == 1;
+    float rms_scale = 0.f;
+    if (kComputeRmsPerThread || idx == 0) {
       float total = 0.f;
 #pragma unroll
       for (int iw = 0; iw < kWarpsPerBlock; ++iw) {
         total += smem_norm_partial[iw];
       }
-      smem_rms_inv = rsqrtf_ftz(total * (1.f / kHiddenDim) + rms_eps);
+      rms_scale = rsqrtf_ftz(total * (1.f / kHiddenDim) + rms_eps);
+      if constexpr (!kComputeRmsPerThread) smem_rms_scale = rms_scale;
     }
-    __syncthreads();
+    if constexpr (!kComputeRmsPerThread) __syncthreads();
 
 #pragma unroll
     for (int ichunk = 0; ichunk < kChunksPerRow; ++ichunk) {
@@ -549,7 +574,7 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
       const auto rms_weights =
           to<float>(load<__nv_bfloat16, kElementsPerThread>(rms_weight_ptr + icol));
       auto rOut = to<float>(saved[ichunk]);
-      rOut = ihc_apply_rms(rOut, smem_rms_inv, rms_weights);
+      rOut = ihc_apply_rms(rOut, kComputeRmsPerThread ? rms_scale : smem_rms_scale, rms_weights);
       store(&gZ(irow, icol), to<__nv_bfloat16>(rOut));
     }
   }
@@ -640,7 +665,8 @@ __global__ void __launch_bounds__(Config::kThreadsPerBlock, Config::kMinBlocksPe
         const auto w1 = ihc_load_weight8<kWeightsAligned32>(&gW(iproj + 1, ichannel, icol));
 #pragma unroll
         for (int irow_local = 0; irow_local < kRowsPerBlock; ++irow_local) {
-          if (irow_local < valid_rows) {
+          // The first row of every launched tile is valid.
+          if ((Config::kSkipFirstRowCheck && irow_local == 0) || irow_local < valid_rows) {
             ihc_dot_pair(acc_dot[irow_local][iproj], acc_dot[irow_local][iproj + 1], rY[irow_local],
                          w0, w1);
           }

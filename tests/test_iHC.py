@@ -46,8 +46,9 @@ def torch_ihc_pre(channels, weight, hc_scale, hc_base, rms_weight=None, cast_bfl
 
 
 def torch_ihc_post(hidden, residual, post_gates):
-    mixed = post_gates.unsqueeze(-1) * hidden.float().unsqueeze(-2) + residual.float()
-    return mixed.to(hidden.dtype)
+    # Use FP64 intermediates to match the kernel's single FP32 rounding before the BF16 cast.
+    mixed = torch.addcmul(residual, post_gates.double().unsqueeze(-1), hidden.unsqueeze(-2))
+    return mixed.float().to(hidden.dtype)
 
 
 def torch_ihc_head(channels, weight, hc_scale, hc_base, rms_weight=None):
@@ -217,14 +218,25 @@ def signed_projection(monkeypatch, num_batch, hidden_dim, norm):
         (330, 6144),
         (395, 6144),
         (396, 4096),
+        (397, 3072),
         (397, 4096),
+        (513, 6144),
         (529, 4096),
         (529, 6144),
         (661, 3072),
+        (727, 3072),
         (793, 3072),
         (794, 4096),
         (1056, 4096),
         (1057, 4096),
+        (1320, 4096),
+        (1321, 4096),
+        (1815, 3072),
+        (1816, 3072),
+        (2112, 4096),
+        (2113, 4096),
+        (3071, 3072),
+        (3072, 3072),
     ],
 )
 @pytest.mark.parametrize("norm", ["none", "bf16", "fp32"])
@@ -246,7 +258,11 @@ def test_ihc_post_pre_signed_projection(signed_projection):
     ("num_batch", "hidden_dim"),
     [
         (1, 6144),
+        (28, 4096),
+        (29, 4096),
         (43, 3072),
+        (47, 4096),
+        (48, 4096),
         (48, 6144),
         (55, 4096),
         (66, 6144),
@@ -275,6 +291,9 @@ def test_ihc_post_pre_signed_projection(signed_projection):
         (1848, 4096),
         (1849, 4096),
         (1851, 3072),
+        (7261, 4096),
+        (7262, 4096),
+        (12287, 4096),
         (12288, 4096),
     ],
 )
@@ -398,8 +417,22 @@ def test_ihc_input_device():
         assert torch.cuda.current_device() == 0
 
 
-@pytest.mark.parametrize("num_batch", [1, 7, 16, 128, 512, 4096])
-@pytest.mark.parametrize("hidden_dim", [6144, 4096, 3072])
+@pytest.mark.parametrize(
+    ("num_batch", "hidden_dim"),
+    [
+        (num_batch, hidden_dim)
+        for hidden_dim in (6144, 4096, 3072)
+        for num_batch in (1, 7, 16, 128, 512, 4096)
+    ]
+    + [
+        (682, 6144),
+        (683, 6144),
+        (1023, 4096),
+        (1024, 4096),
+        (1365, 3072),
+        (1366, 3072),
+    ],
+)
 def test_fuse_ihc_post_bitwise(num_batch, hidden_dim):
     torch.manual_seed(13)
     dev = "cuda"

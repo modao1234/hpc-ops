@@ -171,6 +171,12 @@ __device__ __forceinline__ void ihc_compute_gates(float (&partial)[kRows][kSlots
 
 namespace detail {
 
+// Scale token thresholds to keep the work per SM constant.
+constexpr int sm90_token_threshold(int tokens, int sms) {
+  constexpr int kReferenceSms = 132;
+  return cute::ceil_div(tokens * sms, kReferenceSms);
+}
+
 template <typename Launch>
 cudaError_t dispatch_hidden(int hc_mult, int hidden_dim, Launch launch) {
   if (hc_mult != kChannelCount) return cudaErrorInvalidValue;
